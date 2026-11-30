@@ -29,6 +29,7 @@ class VentaHumidifier extends IPSModule
     private const COMMAND_PAUSE = 600;
     private const WATER_DELAY = 600;
     private const OFFLINE_NOTIFY = 7200;
+    private const OFFLINE_LOG = 900;
     private const HUMIDITY_HYSTERESIS = 5.0;
     // device types with PM2.5 sensor (Measure.Dust): LP60, LPH60, LW60, AP902, AH902
     private const PM_TYPES = [1, 2, 3, 11, 12];
@@ -63,6 +64,7 @@ class VentaHumidifier extends IPSModule
         $this->RegisterAttributeInteger('Failures', 0);
         $this->RegisterAttributeInteger('LastTry', 0);
         $this->RegisterAttributeInteger('OfflineSince', 0);
+        $this->RegisterAttributeBoolean('OfflineLogged', false);
         $this->RegisterAttributeInteger('ManualUntil', 0);
         $this->RegisterAttributeInteger('LastCommand', 0);
         $this->RegisterAttributeInteger('WaterSince', 0);
@@ -189,7 +191,14 @@ class VentaHumidifier extends IPSModule
             if ($failures >= self::FAILURES_OFFLINE) {
                 if ($online || $this->ReadAttributeInteger('OfflineSince') === 0) {
                     $this->WriteAttributeInteger('OfflineSince', $now);
-                    $this->LogMessage($this->Translate('Device offline') . ': ' . $result['error'], KL_WARNING);
+                }
+                // Warning only after OFFLINE_LOG seconds and only if the device should be on (not switched off on purpose)
+                $since = $this->ReadAttributeInteger('OfflineSince');
+                if (!$this->ReadAttributeBoolean('OfflineLogged') && $now - $since >= self::OFFLINE_LOG && $this->ExpectOnline()) {
+                    $this->WriteAttributeBoolean('OfflineLogged', true);
+                    $this->LogMessage(sprintf($this->Translate('Device offline since %s: %s'), date('H:i', $since), $result['error']), KL_WARNING);
+                } else {
+                    $this->SendDebug('Update', 'Offline since ' . date('H:i', $since) . ' (no log warning yet)', 0);
                 }
                 $this->SetValueIfChanged('Online', false);
                 if (empty($result['auth'])) {
@@ -204,6 +213,11 @@ class VentaHumidifier extends IPSModule
         }
         $this->ClearNotification('auth');
         $this->ClearNotification('offline');
+        if ($this->ReadAttributeBoolean('OfflineLogged')) {
+            $minutes = (int) round(($now - $this->ReadAttributeInteger('OfflineSince')) / 60);
+            $this->LogMessage(sprintf($this->Translate('Device reachable again after %d min'), $minutes), KL_MESSAGE);
+            $this->WriteAttributeBoolean('OfflineLogged', false);
+        }
         $this->WriteAttributeInteger('Failures', 0);
         $this->WriteAttributeInteger('OfflineSince', 0);
         if ($this->GetStatus() !== IS_ACTIVE) {
@@ -762,10 +776,16 @@ class VentaHumidifier extends IPSModule
         $this->UpdateTile();
     }
 
+    /** A device that was switched off (mode Off, e.g. by the absence logic of the automation) may drop out of the WLAN – no warning then. */
+    private function ExpectOnline(): bool
+    {
+        return (int) $this->GetValue('Mode') !== 0;
+    }
+
     private function CheckOfflineNotification(): void
     {
         $since = $this->ReadAttributeInteger('OfflineSince');
-        if ($since > 0 && $this->ReadAttributeBoolean('SeasonActive') && $this->GetValue('Automatic')
+        if ($since > 0 && $this->ExpectOnline() && $this->ReadAttributeBoolean('SeasonActive') && $this->GetValue('Automatic')
             && $this->ReadPropertyBoolean('NotifyOffline') && time() - $since >= self::OFFLINE_NOTIFY) {
             $this->Notify('offline', sprintf($this->Translate('Not reachable since %s – check power and WLAN'), date('d.m. H:i', $since)));
         }
@@ -790,12 +810,13 @@ class VentaHumidifier extends IPSModule
         if ($visualization > 0 && IPS_InstanceExists($visualization) && function_exists('VISU_PostNotification')) {
             @VISU_PostNotification($visualization, $title, $text, 'Warning', $this->InstanceID);
         }
-        $result = null;
         $script = $this->ReadPropertyInteger('NotifyScript');
         if ($script > 0 && IPS_ScriptExists($script)) {
-            $result = IPS_RunScriptWaitEx($script, ['EVENT' => $key, 'ACTION' => 'add', 'TEXT' => $text, 'TITLE' => $title, 'INSTANCE' => $this->InstanceID]);
+            // asynchronous: never block the instance (e.g. while Symcon shuts down); KEY identifies the notification for remove
+            IPS_RunScriptEx($script, ['EVENT' => $key, 'ACTION' => 'add', 'TEXT' => $text, 'TITLE' => $title, 'INSTANCE' => $this->InstanceID,
+                'KEY' => $this->InstanceID . '-' . $key]);
         }
-        $notified[$key] = $result === null || $result === '' ? true : $result;
+        $notified[$key] = true;
         $this->WriteAttributeString('Notified', json_encode($notified));
     }
 
@@ -810,7 +831,8 @@ class VentaHumidifier extends IPSModule
         }
         $script = $this->ReadPropertyInteger('NotifyScript');
         if ($script > 0 && IPS_ScriptExists($script)) {
-            IPS_RunScriptWaitEx($script, ['EVENT' => $key, 'ACTION' => 'remove', 'RESULT' => $notified[$key], 'TITLE' => IPS_GetName($this->InstanceID), 'INSTANCE' => $this->InstanceID]);
+            IPS_RunScriptEx($script, ['EVENT' => $key, 'ACTION' => 'remove', 'RESULT' => $notified[$key], 'TITLE' => IPS_GetName($this->InstanceID), 'INSTANCE' => $this->InstanceID,
+                'KEY' => $this->InstanceID . '-' . $key]);
         }
         unset($notified[$key]);
         $this->WriteAttributeString('Notified', json_encode($notified));

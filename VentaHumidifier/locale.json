@@ -32,6 +32,8 @@
             "Protocol not detected": "Protokoll nicht erkannt",
             "Detected protocol": "Erkanntes Protokoll",
             "Device offline": "Gerät offline",
+            "Device offline since %s: %s": "Gerät offline seit %s: %s",
+            "Device reachable again after %d min": "Gerät nach %d min wieder erreichbar",
             "Offline": "Offline",
             "Online": "Online",
             "Command failed": "Befehl fehlgeschlagen",

@@ -40,8 +40,8 @@ Detected automatically. Not supported: Tuya-cloud-only devices (from late 2024) 
 3. Optional **Generic Dehumidifier** (switch variable, humidity sensor, power measurement).
 4. One **Venta Automation**: add the devices, select the condition variables, put it on a tile page and switch it on.
 
-Notification script: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`; the return value of add comes
-back as `RESULT`. Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
+Notification script: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (same for add and remove;
+since 1.14 the script is called without waiting, so a return value of add is no longer passed back). Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
 `VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`.
 
 The local interface is undocumented; based on [ha-venta](https://github.com/Michsior14/ha-venta) and own tests. v0 devices
@@ -49,6 +49,7 @@ accept only one field per command (handled by the module).
 
 ## Changelog
 
+* 1.14 – offline warning in the log only after 15 min and only if the device should be on (not when switched off, e.g. by the absence logic); message when reachable again; notification script called asynchronously (never blocks) with `KEY` (instance-event) for add/remove
 * 1.13 – charts with a fixed scale 20–70 %rF; invalid archive values (0/-1 while a device delivered nothing) are skipped
 * 1.12 – one chart per room side by side (common scale); the room sensor configured at the device has priority (main line), the humidity measured at the device is shown as a thin dashed line; logging is switched on for both if necessary
 * 1.11 – main tile of the automation shows the room humidity of all devices of the last 24 h as a chart instead of the device cards (archive, 5-minute averages; logging of the room humidity is switched on if no logged sensor is configured)
