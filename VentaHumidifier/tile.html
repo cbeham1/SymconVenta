@@ -118,7 +118,10 @@ function render() {
   const mc = (r, warn) => r <= 0 ? 'var(--bad)' : (r <= warn ? 'var(--warn)' : 'var(--ok)');
   m += bar(T('Hygiene disc'), D.disc / Math.max(1, D.discInterval), mc(D.disc, 7), D.disc <= 0 ? T('due') : D.disc + ' ' + T('days'));
   m += bar(T('Cleaning'), D.cleaning / Math.max(1, D.cleaningInterval), mc(D.cleaning, 1), D.cleaning <= 0 ? T('due') : D.cleaning + ' ' + T('days'));
-  m += '<div class="ct">' + btn('data-reset="ResetCleaning"', T('Cleaned')) + btn('data-reset="ResetDisc"', T('Disc changed')) + '</div>';
+  // v2 devices (LW73/LW74) can only be reset at the device; the module takes the reset over from the device counter
+  m += D.deviceReset
+    ? '<div class="gr">' + esc(T('Reset at the device: hold Power for 4 s, then hold SERVICE (cleaning) or DISK (hygiene disc) until it goes out')) + '</div>'
+    : '<div class="ct">' + btn('data-reset="ResetCleaning"', T('Cleaned')) + btn('data-reset="ResetDisc"', T('Disc changed')) + '</div>';
   h += '<div class="mt">' + m + '</div>';
   const warn = on && D.warnings && D.warnings !== T('none') ? T('Warnings') + ': ' + D.warnings + ' · ' : '';
   h += '<div class="gr">' + esc(D.kind) + ' · ' + esc(warn) + esc(on ? D.reason : T('last reached') + ' ' + (D.last > 0 ? date(D.last) : T('never'))) + '</div>';

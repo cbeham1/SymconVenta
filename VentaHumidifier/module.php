@@ -72,6 +72,9 @@ class VentaHumidifier extends IPSModule
         $this->RegisterAttributeBoolean('SeasonActive', false);
         $this->RegisterAttributeString('Estimate', '{"Disc":true,"Cleaning":true}');
         $this->RegisterAttributeString('Notified', '{}');
+        // last device counters (v2: ServiceT / DiscIonT) – a drop means the counter was reset at the device
+        $this->RegisterAttributeInteger('CounterService', -1);
+        $this->RegisterAttributeInteger('CounterDisc', -1);
 
         $this->RegisterTimer('Update', 0, 'VENTA_Update($_IPS[\'TARGET\']);');
 
@@ -678,6 +681,21 @@ class VentaHumidifier extends IPSModule
             unset($estimate['Cleaning']);
         }
         $this->WriteAttributeString('Estimate', json_encode($estimate));
+        // 1.15: v2 devices (LW73/LW74) can only be reset at the device (no API command) – take over the reset from the counter drop
+        if ($this->ReadAttributeInteger('DetectedProtocol') === self::PROTOCOL_V2) {
+            foreach (['Cleaning' => ['serviceMinutes', 'CounterService', 'Cleaned'], 'Disc' => ['discMinutes', 'CounterDisc', 'DiscChanged']] as $key => [$field, $attribute, $ident]) {
+                if ($w[$field] === null) {
+                    continue;
+                }
+                $previous = $this->ReadAttributeInteger($attribute);
+                if ($previous >= 0 && $w[$field] < $previous) {
+                    $this->SetValue($ident, $now - $w[$field] * 60);
+                    $this->ClearNotification(strtolower($key));
+                    $this->LogMessage(sprintf('%s: %s (%d -> %d min)', $this->Translate($key), $this->Translate('reset at the device'), $previous, $w[$field]), KL_NOTIFY);
+                }
+                $this->WriteAttributeInteger($attribute, $w[$field]);
+            }
+        }
 
         // Water shortage: bit 1 of the warnings (v0: tank red, v2: water) - shown also while switched off,
         // notification only while switched on and after 10 minutes
@@ -987,7 +1005,8 @@ class VentaHumidifier extends IPSModule
         $translations = [];
         foreach (['Off', 'Auto', 'Sleep', 'Target', 'Automation', 'LED', 'Temperature', 'Humidity at the device', 'Fan', 'Level',
             'Water', 'refill', 'Hygiene disc', 'Cleaning', 'days', 'due', 'Cleaned', 'Disc changed', 'Sure?', 'Room humidity',
-            'Online', 'Offline', 'Updated', 'last reached', 'never', 'Stage', 'PM2.5', 'Warnings', 'none'] as $text) {
+            'Online', 'Offline', 'Updated', 'last reached', 'never', 'Stage', 'PM2.5', 'Warnings', 'none',
+            'Reset at the device: hold Power for 4 s, then hold SERVICE (cleaning) or DISK (hygiene disc) until it goes out'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         return [
@@ -1002,6 +1021,7 @@ class VentaHumidifier extends IPSModule
             'kind'      => $this->Translate(self::KINDS[$this->Kind()]), 'purifier' => $this->Kind() === 3,
             'dust'      => $get('Dust'), 'warnings' => (string) $get('WarningText'),
             'stageText' => $get('WaterStage') === null ? '' : $this->Translate(self::WATER_STAGES[(int) $get('WaterStage')] ?? '–'),
+            'deviceReset' => $this->ReadAttributeInteger('DetectedProtocol') === self::PROTOCOL_V2,
             'theme'     => $this->ReadPropertyInteger('TileTheme'), 't' => $translations
         ];
     }

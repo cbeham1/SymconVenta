@@ -25,7 +25,7 @@ Detected automatically. Not supported: Tuya-cloud-only devices (from late 2024) 
 ## Features
 
 * Humidity, temperature, water level, fan, PM2.5, warnings in plain text; mode, target humidity, LED
-* Maintenance (hygiene disc, cleaning) with remaining days and reset buttons
+* Maintenance (hygiene disc, cleaning) with remaining days and reset buttons; LW73/LW74 can only be reset at the device (Power 4 s → SERVICE/DISK), the module takes the reset over from the device counter
 * Error values (255/65535) are discarded, offline detection, offline devices asked only every 10 min
 * Season automation: heating in winter mode + 24 h outdoor mean < 10 °C (ends > 14 °C) + ventilation running →
   day automatic 45 %, night sleep 50 %; mould protection from 60 %; dehumidifiers on above 60 % outside the season;

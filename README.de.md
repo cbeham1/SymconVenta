@@ -25,7 +25,7 @@ Automatisch erkannt. Nicht unterstützt: reine Tuya-Cloud-Geräte (ab Ende 2024)
 ## Funktionen
 
 * Feuchte, Temperatur, Wasserstand, Lüfter, PM2.5, Warnungen im Klartext; Modus, Ziel-Luftfeuchte, LED
-* Wartung (Hygienedisk, Reinigung) mit Resttagen und Reset-Knöpfen
+* Wartung (Hygienedisk, Reinigung) mit Resttagen und Reset-Knöpfen; LW73/LW74 nur am Gerät rücksetzbar (Power 4 s → SERVICE/DISK), das Modul übernimmt die Rückstellung aus dem Gerätezähler
 * Fehlwerte (255/65535) werden verworfen, Offline-Erkennung, Geräte ohne Verbindung nur alle 10 min gefragt
 * Saisonautomatik: Heizung auf Winter + Außen-24-h-Mittel < 10 °C (endet > 14 °C) + Lüftung läuft →
   Tag Automatik 45 %, Nacht Schlafmodus 50 %; Schimmelschutz ab 60 %; Entfeuchter über 60 % außerhalb des Winters;

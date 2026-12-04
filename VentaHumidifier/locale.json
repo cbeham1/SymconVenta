@@ -87,6 +87,8 @@
             "Cleaned": "Gereinigt",
             "Disc changed": "Disc gewechselt",
             "Sure?": "Sicher?",
+            "Reset at the device: hold Power for 4 s, then hold SERVICE (cleaning) or DISK (hygiene disc) until it goes out": "Zurücksetzen am Gerät: Power 4 s halten, dann SERVICE (Reinigung) bzw. DISK (Hygienedisk) halten, bis es erlischt",
+            "reset at the device": "am Gerät zurückgesetzt",
             "Updated": "Stand",
             "last reached": "zuletzt erreicht",
             "never": "nie",
