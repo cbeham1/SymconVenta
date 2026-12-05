@@ -74,6 +74,8 @@ class VentaHumidifier extends IPSModule
         $this->RegisterAttributeString('Notified', '{}');
         // last device counters (v2: ServiceT / DiscIonT) – a drop means the counter was reset at the device
         $this->RegisterAttributeInteger('CounterService', -1);
+        // 1.16: one-time sync with the device counters (reset at the device before the counter was known)
+        $this->RegisterAttributeBoolean('CounterSynced', false);
         $this->RegisterAttributeInteger('CounterDisc', -1);
 
         $this->RegisterTimer('Update', 0, 'VENTA_Update($_IPS[\'TARGET\']);');
@@ -688,13 +690,20 @@ class VentaHumidifier extends IPSModule
                     continue;
                 }
                 $previous = $this->ReadAttributeInteger($attribute);
+                $fromDevice = $now - $w[$field] * 60;
                 if ($previous >= 0 && $w[$field] < $previous) {
-                    $this->SetValue($ident, $now - $w[$field] * 60);
+                    $this->SetValue($ident, $fromDevice);
                     $this->ClearNotification(strtolower($key));
                     $this->LogMessage(sprintf('%s: %s (%d -> %d min)', $this->Translate($key), $this->Translate('reset at the device'), $previous, $w[$field]), KL_NOTIFY);
+                } elseif (!$this->ReadAttributeBoolean('CounterSynced') && $fromDevice > $this->GetValue($ident) + 86400) {
+                    // 1.16: reset at the device happened before the module knew the counter – take over the newer date once
+                    $this->SetValue($ident, $fromDevice);
+                    $this->ClearNotification(strtolower($key));
+                    $this->LogMessage(sprintf('%s: %s (%s)', $this->Translate($key), $this->Translate('taken over from the device counter'), date('d.m.Y H:i', $fromDevice)), KL_NOTIFY);
                 }
                 $this->WriteAttributeInteger($attribute, $w[$field]);
             }
+            $this->WriteAttributeBoolean('CounterSynced', true);
         }
 
         // Water shortage: bit 1 of the warnings (v0: tank red, v2: water) - shown also while switched off,
