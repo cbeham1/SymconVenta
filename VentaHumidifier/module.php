@@ -872,7 +872,7 @@ class VentaHumidifier extends IPSModule
         if ($script > 0 && IPS_ScriptExists($script)) {
             // asynchronous: never block the instance (e.g. while Symcon shuts down); KEY identifies the notification for remove
             IPS_RunScriptEx($script, ['EVENT' => $key, 'ACTION' => 'add', 'TEXT' => $text, 'TITLE' => $title, 'INSTANCE' => $this->InstanceID,
-                'KEY' => $this->InstanceID . '-' . $key]);
+                'KEY'                         => $this->InstanceID . '-' . $key]);
         }
         $notified[$key] = true;
         $this->WriteAttributeString('Notified', json_encode($notified));
@@ -890,7 +890,7 @@ class VentaHumidifier extends IPSModule
         $script = $this->ReadPropertyInteger('NotifyScript');
         if ($script > 0 && IPS_ScriptExists($script)) {
             IPS_RunScriptEx($script, ['EVENT' => $key, 'ACTION' => 'remove', 'RESULT' => $notified[$key], 'TITLE' => IPS_GetName($this->InstanceID), 'INSTANCE' => $this->InstanceID,
-                'KEY' => $this->InstanceID . '-' . $key]);
+                'KEY'                         => $this->InstanceID . '-' . $key]);
         }
         unset($notified[$key]);
         $this->WriteAttributeString('Notified', json_encode($notified));
@@ -1050,19 +1050,19 @@ class VentaHumidifier extends IPSModule
             $translations[$text] = $this->Translate($text);
         }
         return [
-            'online'    => (bool) $get('Online'), 'status' => (string) $get('Status'), 'mode' => (int) $get('Mode'),
-            'target'    => (int) $get('TargetHumidity'), 'auto' => (bool) $get('Automatic'), 'led' => $get('LED'),
-            'room'      => $get('RoomHumidity'), 'device' => $get('DeviceHumidity'), 'temperature' => $get('Temperature'),
-            'water'     => $get('WaterLevel'), 'waterStage' => $get('WaterStage'), 'tank' => $this->ReadPropertyFloat('TankVolume'),
-            'shortage'  => (bool) $get('WaterShortage'), 'fan' => $get('FanSpeed'),
-            'disc'      => (int) $get('DiscRemaining'), 'discInterval' => $this->IntervalDays('DiscInterval'),
-            'cleaning'  => (int) $get('CleaningRemaining'), 'cleaningInterval' => $this->IntervalDays('CleaningInterval'),
-            'last'      => (int) $get('LastResponse'), 'reason' => (string) $get('Reason'),
-            'kind'      => $this->Translate(self::KINDS[$this->Kind()]), 'purifier' => $this->Kind() === 3,
-            'dust'      => $get('Dust'), 'warnings' => (string) $get('WarningText'),
-            'stageText' => $get('WaterStage') === null ? '' : $this->Translate(self::WATER_STAGES[(int) $get('WaterStage')] ?? '–'),
+            'online'      => (bool) $get('Online'), 'status' => (string) $get('Status'), 'mode' => (int) $get('Mode'),
+            'target'      => (int) $get('TargetHumidity'), 'auto' => (bool) $get('Automatic'), 'led' => $get('LED'),
+            'room'        => $get('RoomHumidity'), 'device' => $get('DeviceHumidity'), 'temperature' => $get('Temperature'),
+            'water'       => $get('WaterLevel'), 'waterStage' => $get('WaterStage'), 'tank' => $this->ReadPropertyFloat('TankVolume'),
+            'shortage'    => (bool) $get('WaterShortage'), 'fan' => $get('FanSpeed'),
+            'disc'        => (int) $get('DiscRemaining'), 'discInterval' => $this->IntervalDays('DiscInterval'),
+            'cleaning'    => (int) $get('CleaningRemaining'), 'cleaningInterval' => $this->IntervalDays('CleaningInterval'),
+            'last'        => (int) $get('LastResponse'), 'reason' => (string) $get('Reason'),
+            'kind'        => $this->Translate(self::KINDS[$this->Kind()]), 'purifier' => $this->Kind() === 3,
+            'dust'        => $get('Dust'), 'warnings' => (string) $get('WarningText'),
+            'stageText'   => $get('WaterStage') === null ? '' : $this->Translate(self::WATER_STAGES[(int) $get('WaterStage')] ?? '–'),
             'deviceReset' => $this->ReadAttributeInteger('DetectedProtocol') === self::PROTOCOL_V2,
-            'theme'     => $this->ReadPropertyInteger('TileTheme'), 't' => $translations
+            'theme'       => $this->ReadPropertyInteger('TileTheme'), 't' => $translations
         ];
     }
 }
