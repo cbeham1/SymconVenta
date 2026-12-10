@@ -313,6 +313,37 @@ class VentaHumidifier extends IPSModule
         return $reason;
     }
 
+    /**
+     * Announcement interface v1 (for announcement modules such as "Info Announcements"): only things to do –
+     * refill water (alert), hygiene disc / cleaning due (notice), not reachable (notice). Empty if all is fine.
+     * $Context (morning, noon, evening, now) is not used. Returns JSON {"version":1,"source","items":[{"topic","text","severity","reason"}]}.
+     */
+    public function GetAnnouncement(string $Context): string
+    {
+        $name = IPS_GetName($this->InstanceID);
+        $items = [];
+        if ($this->GetValue('WaterShortage') && (int) $this->GetValue('Mode') !== 0) {
+            $items[] = ['topic' => 'water', 'text' => sprintf($this->Translate('%s: refill water.'), $name), 'severity' => 2,
+                'reason'        => sprintf($this->Translate('Water %s'), $name)];
+        }
+        $estimate = json_decode($this->ReadAttributeString('Estimate'), true) ?: [];
+        foreach (['Disc' => ['DiscRemaining', 7, 'Change the hygiene disc'], 'Cleaning' => ['CleaningRemaining', 1, 'Clean the device']] as $key => [$ident, $warn, $text]) {
+            $rest = (int) $this->GetValue($ident);
+            if ($rest <= $warn && empty($estimate[$key])) {
+                $items[] = ['topic' => 'maintenance', 'severity' => 1, 'reason' => '',
+                    'text'          => $name . ': ' . $this->Translate($text) . ', ' . ($rest <= 0
+                        ? sprintf($this->Translate('due for %d days'), -$rest)
+                        : sprintf($this->Translate('due in %d days'), $rest)) . '.'];
+            }
+        }
+        $since = $this->ReadAttributeInteger('OfflineSince');
+        if ($since > 0 && $this->ExpectOnline() && time() - $since >= self::OFFLINE_NOTIFY) {
+            $items[] = ['topic' => 'offline', 'severity' => 1, 'reason' => '',
+                'text'          => sprintf($this->Translate('%s is not reachable.'), $name)];
+        }
+        return (string) json_encode(['version' => 1, 'source' => $name, 'items' => $items], JSON_UNESCAPED_UNICODE);
+    }
+
     /** Compact state for the automation and scripts. */
     public function GetState(): string
     {

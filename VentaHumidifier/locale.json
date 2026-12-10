@@ -2,6 +2,9 @@
     "translations": {
         "de": {
             "IP address or host name of the device": "IP-Adresse oder Hostname des Geräts",
+            "%s: refill water.": "%s: Wasser nachfüllen.",
+            "Water %s": "Wasser %s",
+            "%s is not reachable.": "%s ist nicht erreichbar.",
             "Protocol": "Protokoll",
             "Automatic": "Automatik",
             "v0 – TCP port 48000 (LP60/LPH60, LW60T, LW62T, AH902/AW902)": "v0 – TCP-Port 48000 (LP60/LPH60, LW60T, LW62T, AH902/AW902)",

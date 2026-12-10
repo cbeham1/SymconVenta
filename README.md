@@ -1,4 +1,4 @@
-# Venta Lokal for IP-Symcon
+# Venta Lokal for Symcon
 
 Local integration of **Venta humidifiers, air washers and air purifiers** – no cloud, no account – plus **any dehumidifier**
 on a switchable plug, with a season automation and a main tile. **Deutsch:** [README.de.md](README.de.md)
@@ -44,10 +44,17 @@ Notification script: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `IN
 since 1.14 the script is called without waiting, so a return value of add is no longer passed back). Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
 `VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`.
 
+Announcement interface v1 (from 1.17, for announcement modules such as "Info Announcements"): `VENTA_GetAnnouncement(id, Context)` and
+`VENTAD_GetAnnouncement(id, Context)` return JSON `{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}` –
+only things to do: refill water / tank full (severity 2 = alert), hygiene disc/cleaning due, not reachable (1 = notice).
+All fine → `items` is empty. `Context` (morning, noon, evening, now) is not evaluated.
+
 The local interface is undocumented; based on [ha-venta](https://github.com/Michsior14/ha-venta) and own tests. v0 devices
 accept only one field per command (handled by the module).
 
 ## Changelog
+
+* 1.17 – announcement interface `VENTA_GetAnnouncement` / `VENTAD_GetAnnouncement` for announcement modules
 
 * 1.14 – offline warning in the log only after 15 min and only if the device should be on (not when switched off, e.g. by the absence logic); message when reachable again; notification script called asynchronously (never blocks) with `KEY` (instance-event) for add/remove
 * 1.13 – charts with a fixed scale 20–70 %rF; invalid archive values (0/-1 while a device delivered nothing) are skipped

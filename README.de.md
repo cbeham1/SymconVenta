@@ -1,4 +1,4 @@
-# Venta Lokal für IP-Symcon
+# Venta Lokal für Symcon
 
 Lokale Einbindung von **Venta-Luftbefeuchtern, -Luftwäschern und -Luftreinigern** – ohne Cloud, ohne Konto – dazu
 **beliebige Luftentfeuchter** an einer schaltbaren Steckdose, mit Saisonautomatik und Hauptkachel.
@@ -43,6 +43,11 @@ Automatisch erkannt. Nicht unterstützt: reine Tuya-Cloud-Geräte (ab Ende 2024)
 Benachrichtigungsskript: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (bei add und remove gleich;
 ab 1.14 Aufruf ohne Warten, ein Rückgabewert von add wird nicht mehr zurückgegeben). Funktionen: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
 `VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`.
+
+Durchsage-Schnittstelle v1 (ab 1.17, für Durchsage-Module wie „Infodurchsagen“): `VENTA_GetAnnouncement(id, Context)` und
+`VENTAD_GetAnnouncement(id, Context)` liefern JSON `{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}` –
+nur zu Erledigendes: Wasser nachfüllen / Tank voll (severity 2 = auffällig), Hygienedisk/Reinigung fällig, nicht erreichbar
+(1 = Hinweis). Alles in Ordnung → `items` leer. `Context` (morning, noon, evening, now) wird nicht ausgewertet.
 
 Die lokale Schnittstelle ist nicht dokumentiert; Grundlage sind [ha-venta](https://github.com/Michsior14/ha-venta) und
 eigene Tests. v0-Geräte übernehmen nur ein Feld je Befehl (erledigt das Modul).

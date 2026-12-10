@@ -165,6 +165,18 @@ class GenericDehumidifier extends IPSModule
         return $reason;
     }
 
+    /** Announcement interface v1: "tank full" as alert, otherwise empty. $Context is not used. */
+    public function GetAnnouncement(string $Context): string
+    {
+        $name = IPS_GetName($this->InstanceID);
+        $items = [];
+        if ($this->GetValue('TankFull')) {
+            $items[] = ['topic' => 'tank', 'text' => sprintf($this->Translate('%s: tank full, please empty.'), $name), 'severity' => 2,
+                'reason'        => sprintf($this->Translate('Tank %s'), $name)];
+        }
+        return (string) json_encode(['version' => 1, 'source' => $name, 'items' => $items], JSON_UNESCAPED_UNICODE);
+    }
+
     public function GetState(): string
     {
         return json_encode(['online' => $this->GetStatus() === IS_ACTIVE, 'on' => $this->GetValue('Power'), 'humidity' => $this->GetValue('Humidity'),

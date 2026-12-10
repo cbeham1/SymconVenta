@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "%s: tank full, please empty.": "%s: Tank voll, bitte leeren.",
+            "Tank %s": "Tank %s",
             "Switch variable of the dehumidifier (boolean with action, e.g. smart plug)": "Schaltvariable des Entfeuchters (Boolean mit Aktion, z. B. Zwischenstecker)",
             "Room humidity sensor": "Raumfeuchte-Sensor",
             "Power measurement in W (optional, detects a full tank)": "Leistungsmessung in W (optional, erkennt vollen Tank)",
