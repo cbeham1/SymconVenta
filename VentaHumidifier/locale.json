@@ -117,7 +117,12 @@
             "low (yellow)": "niedrig (gelb)",
             "empty (red)": "leer (rot)",
             "OK": "OK",
-            "overflow": "Überlauf"
+            "overflow": "Überlauf",
+            "🎗️ Source code, donation and licence ...": "🎗️ Quellcode, Spende und Lizenz ...",
+            "If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.": "Falls dir das Modul gefällt und du dich bedanken möchtest, freue ich mich über eine kleine Spende – völlig freiwillig, ohne Anspruch auf Gegenleistung oder Support.",
+            "☕ Donate via PayPal": "☕ Spenden via PayPal",
+            "Free for private, non-commercial use. Licence: CC BY-NC-SA 4.0 – commercial use only by arrangement.": "Kostenlos für die private, nicht kommerzielle Nutzung. Lizenz: CC BY-NC-SA 4.0 – gewerbliche Nutzung nur nach Absprache.",
+            "Source code on GitHub": "Quellcode auf GitHub"
         }
     }
 }

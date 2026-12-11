@@ -52,4 +52,14 @@ nur zu Erledigendes: Wasser nachfüllen / Tank voll (severity 2 = auffällig), H
 Die lokale Schnittstelle ist nicht dokumentiert; Grundlage sind [ha-venta](https://github.com/Michsior14/ha-venta) und
 eigene Tests. v0-Geräte übernehmen nur ein Feld je Befehl (erledigt das Modul).
 
-MIT-Lizenz. Venta ist eine Marke der Venta-Luftwäscher GmbH; keine Verbindung zu Venta.
+Venta ist eine Marke der Venta-Luftwäscher GmbH; keine Verbindung zu Venta.
+
+## Spenden
+
+Falls dir das Modul gefällt und du dich bedanken möchtest, freue ich mich über eine kleine Spende – völlig freiwillig, ohne Anspruch auf Gegenleistung oder Support.
+
+[☕ Spenden via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
+
+## Lizenz
+
+Kostenlos für die private, nicht kommerzielle Nutzung: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (Namensnennung, nicht kommerziell, Weitergabe unter gleichen Bedingungen). Gewerbliche Nutzung nur nach Absprache. Bereits veröffentlichte ältere Versionen bleiben unter der MIT-Lizenz.
