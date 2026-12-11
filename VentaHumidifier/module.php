@@ -331,9 +331,7 @@ class VentaHumidifier extends IPSModule
             $rest = (int) $this->GetValue($ident);
             if ($rest <= $warn && empty($estimate[$key])) {
                 $items[] = ['topic' => 'maintenance', 'severity' => 1, 'reason' => '',
-                    'text'          => $name . ': ' . $this->Translate($text) . ', ' . ($rest <= 0
-                        ? sprintf($this->Translate('due for %d days'), -$rest)
-                        : sprintf($this->Translate('due in %d days'), $rest)) . '.'];
+                    'text'          => $name . ': ' . $this->Translate($text) . ', ' . $this->DueText($rest) . '.'];
             }
         }
         $since = $this->ReadAttributeInteger('OfflineSince');
@@ -806,13 +804,23 @@ class VentaHumidifier extends IPSModule
             $rest = $changed > 0 ? $days - (int) floor((time() - $changed) / 86400) : $days;
             $this->SetValueIfChanged($remaining, $rest);
             if ($rest <= $warn && empty($estimate[$key]) && $this->ReadPropertyBoolean('NotifyMaintenance')) {
-                $this->Notify(strtolower($key), $this->Translate($text) . ': ' . ($rest <= 0
-                    ? sprintf($this->Translate('due for %d days'), -$rest)
-                    : sprintf($this->Translate('due in %d days'), $rest)));
+                $this->Notify(strtolower($key), $this->Translate($text) . ': ' . $this->DueText($rest));
             } else {
                 $this->ClearNotification(strtolower($key));
             }
         }
+    }
+
+    /** "due today", "due in 1 day" / "due in 3 days", "due for 1 day" / "due for 3 days" (singular and plural). */
+    private function DueText(int $rest): string
+    {
+        if ($rest === 0) {
+            return $this->Translate('due today');
+        }
+        if ($rest > 0) {
+            return $rest === 1 ? $this->Translate('due in 1 day') : sprintf($this->Translate('due in %d days'), $rest);
+        }
+        return $rest === -1 ? $this->Translate('due for 1 day') : sprintf($this->Translate('due for %d days'), -$rest);
     }
 
     /** Interval in days: variable (changeable in the visualization), otherwise the property. */
