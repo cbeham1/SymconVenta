@@ -38,6 +38,8 @@ class VentaAutomation extends IPSModule
         $this->RegisterPropertyInteger('PresenceVariable', 0);
         $this->RegisterPropertyInteger('DayNightVariable', 0);
         $this->RegisterPropertyBoolean('DayValue', true);
+        // 1.21: day/night by the switching times DayStart/NightStart (also used when no day/night variable is set)
+        $this->RegisterPropertyBoolean('DayNightByTime', false);
         $this->RegisterPropertyInteger('UpdateInterval', 120);
         $this->RegisterPropertyInteger('TileTheme', 0);
         $this->RegisterPropertyBoolean('DehumidifyInHeatingSeason', false);
@@ -58,6 +60,17 @@ class VentaAutomation extends IPSModule
         $this->RegisterVariableBoolean('HeatingSeason', $this->Translate('Heating season'), 'VENTAA.Season', 2);
         $this->RegisterVariableFloat('Outdoor24h', $this->Translate('Outdoor temperature 24 h mean'), '~Temperature', 3);
         $this->RegisterVariableString('Reason', $this->Translate('Reason'), '', 4);
+        // 1.21: standby keeps all devices off (e.g. while nobody uses the rooms) without switching the automation off
+        $this->RegisterVariableBoolean('Standby', $this->Translate('Standby'), '~Switch', 5);
+        $this->EnableAction('Standby');
+        foreach (['DayStart' => ['Day starts at', 7, 16], 'NightStart' => ['Night starts at', 21, 17]] as $ident => [$caption, $hour, $position]) {
+            $new = @$this->GetIDForIdent($ident) === false;
+            $this->RegisterVariableInteger($ident, $this->Translate($caption), '~UnixTimestampTime', $position);
+            $this->EnableAction($ident);
+            if ($new) {
+                $this->SetValue($ident, mktime($hour, 0, 0));
+            }
+        }
         foreach (self::SETTINGS as $ident => [$caption, $profile, $default, $position]) {
             $new = @$this->GetIDForIdent($ident) === false;
             $this->RegisterVariableInteger($ident, $this->Translate($caption), $profile, $position);
@@ -116,8 +129,10 @@ class VentaAutomation extends IPSModule
             $this->UpdateTile($this->Conditions());
             return;
         }
-        if ($Ident === 'Active') {
-            $this->SetValue('Active', (bool) $Value);
+        if ($Ident === 'Active' || $Ident === 'Standby') {
+            $this->SetValue($Ident, (bool) $Value);
+        } elseif ($Ident === 'DayStart' || $Ident === 'NightStart') {
+            $this->SetValue($Ident, (int) $Value);
         } elseif (isset(self::SETTINGS[$Ident])) {
             $this->SetValue($Ident, (int) $Value);
         } else {
@@ -136,7 +151,10 @@ class VentaAutomation extends IPSModule
             $this->SetValue('Outdoor24h', $c['outdoor']);
         }
         $mode = 0;
-        if (!$c['season']) {
+        $standby = (bool) $this->GetValueOr('Standby', false);
+        if ($standby) {
+            $reason = $this->Translate('Standby – all devices off');
+        } elseif (!$c['season']) {
             $missing = array_filter([$c['winter'] ? '' : $this->Translate('heating in summer mode'), $c['tempOk'] ? '' : $this->Translate('too warm outside'),
                 $c['ventilation'] ? '' : $this->Translate('ventilation off')]);
             $reason = $this->Translate('No heating season') . ($missing === [] ? '' : ' (' . implode(', ', $missing) . ')');
@@ -148,9 +166,9 @@ class VentaAutomation extends IPSModule
         }
         $this->SetValue('Reason', $this->GetValue('Active') ? $reason : $this->Translate('Automation off – devices are not switched'));
         $state = json_encode(['season' => $c['season'], 'mode' => $mode, 'target' => $c['target'], 'humidityOff' => $this->GetValue('HumidityOff'), 'reason' => $reason]);
-        $dehumidify = $this->ReadPropertyBoolean('DehumidifyInHeatingSeason') || !$c['season'];
+        $dehumidify = !$standby && ($this->ReadPropertyBoolean('DehumidifyInHeatingSeason') || !$c['season']);
         $dehumState = json_encode(['season' => $c['season'], 'dehumidify' => $dehumidify, 'target' => (int) $this->GetValue('DehumidifyTarget'),
-            'reason'                        => $dehumidify ? '' : $this->Translate('Heating season – dehumidifiers paused')]);
+            'reason'                        => $dehumidify ? '' : ($standby ? $reason : $this->Translate('Heating season – dehumidifiers paused'))]);
         foreach ($this->DeviceIDs() as $id) {
             $dehum = $this->IsDehumidifier($id);
             if (!$this->GetValue('Active')) {
@@ -298,16 +316,36 @@ class VentaAutomation extends IPSModule
         $presenceId = $this->ReadPropertyInteger('PresenceVariable');
         $presence = $presenceId <= 0 || !IPS_VariableExists($presenceId) || (bool) GetValue($presenceId);
         $dayId = $this->ReadPropertyInteger('DayNightVariable');
-        $day = $dayId > 0 && IPS_VariableExists($dayId)
-            ? (bool) GetValue($dayId) === $this->ReadPropertyBoolean('DayValue')
-            : ((int) date('G') >= 7 && (int) date('G') < 21);
+        $byTime = $this->ReadPropertyBoolean('DayNightByTime') || $dayId <= 0 || !IPS_VariableExists($dayId);
+        $dayStart = $this->Minutes('DayStart', 7 * 60);
+        $nightStart = $this->Minutes('NightStart', 21 * 60);
+        if ($byTime) {
+            $now = (int) date('G') * 60 + (int) date('i');
+            // night may also start after midnight (start > end of the day period)
+            $day = $dayStart <= $nightStart ? $now >= $dayStart && $now < $nightStart : $now >= $dayStart || $now < $nightStart;
+        } else {
+            $day = (bool) GetValue($dayId) === $this->ReadPropertyBoolean('DayValue');
+        }
         return [
             'winter'      => $winter, 'outdoor' => $outdoor, 'tempOk' => $tempOk, 'ventilation' => $ventilation,
             'ventValue'   => $ventValue, 'presence' => $presence, 'day' => $day,
             'season'      => $winter && $tempOk && $ventilation,
             'target'      => (int) $this->GetValueOr($day ? 'TargetDay' : 'TargetNight', $day ? 45 : 50),
-            'start'       => $start, 'end' => $end
+            'start'       => $start, 'end' => $end, 'byTime' => $byTime,
+            'dayStart'    => sprintf('%02d:%02d', intdiv($dayStart, 60), $dayStart % 60),
+            'nightStart'  => sprintf('%02d:%02d', intdiv($nightStart, 60), $nightStart % 60)
         ];
+    }
+
+    /** Minutes after midnight of a time variable (~UnixTimestampTime, only hour and minute count). */
+    private function Minutes(string $ident, int $default): int
+    {
+        $id = @$this->GetIDForIdent($ident);
+        if ($id === false || $id === 0) {
+            return $default;
+        }
+        $ts = (int) GetValue($id);
+        return (int) date('G', $ts) * 60 + (int) date('i', $ts);
     }
 
     private function GetValueOr(string $ident, $default)
@@ -368,7 +406,8 @@ class VentaAutomation extends IPSModule
             'Somebody at home', 'yes', 'no', 'Day – automatic', 'Night – sleep mode', 'Target', 'Sure?', 'Off from', 'not configured',
             'Target day', 'Target night', 'Devices', 'Off', 'Auto', 'Sleep', 'On', 'Online', 'Offline', 'Refill water', 'Disc', 'Cleaning',
             'days', 'due', 'no devices – add them in the instance configuration', 'Dehumidifier', 'Tank full',
-            'Room humidity – last 24 h', 'no history yet', 'Comfort 40–60 %', 'Room', 'Device'] as $text) {
+            'Room humidity – last 24 h', 'no history yet', 'Comfort 40–60 %', 'Room', 'Device', 'Standby', 'Day from', 'Night from',
+            'by variable', 'Day/night', 'Standby – all devices off'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         $vent = $c['ventValue'];
@@ -382,7 +421,9 @@ class VentaAutomation extends IPSModule
             'targetNight'      => (int) $this->GetValueOr('TargetNight', 50), 'humidityOff' => (int) $this->GetValueOr('HumidityOff', 60),
             'reason'           => (string) $this->GetValueOr('Reason', ''), 'theme' => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
             'devices'          => $this->DeviceStates(), 'dehumTarget' => (int) $this->GetValueOr('DehumidifyTarget', 60),
-            'history'          => $this->History(), 'now' => time()
+            'history'          => $this->History(), 'now' => time(),
+            'standby'          => (bool) $this->GetValueOr('Standby', false), 'byTime' => $c['byTime'],
+            'dayStart'         => $c['dayStart'], 'nightStart' => $c['nightStart']
         ];
     }
 }

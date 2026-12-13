@@ -73,7 +73,12 @@
                 {
                     "type": "SelectVariable",
                     "name": "DayNightVariable",
-                    "caption": "Day/night (optional, boolean; otherwise 7–21 h = day)"
+                    "caption": "Day/night (optional, boolean; otherwise the switching times)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "DayNightByTime",
+                    "caption": "Day/night by switching times (variables \"Day starts at\" / \"Night starts at\", also in the tile)"
                 },
                 {
                     "type": "Select",
@@ -133,6 +138,10 @@
         {
             "type": "Label",
             "caption": "Target humidity day/night, start/end of the heating season and the mould protection limit are variables of this instance and can be changed in the visualization."
+        },
+        {
+            "type": "Label",
+            "caption": "Standby switches all devices off and keeps them off until standby is switched off again (manual operation at a device still has priority for 4 h)."
         },
         {
             "type": "ExpansionPanel",
