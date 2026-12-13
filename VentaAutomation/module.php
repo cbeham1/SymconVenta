@@ -407,7 +407,7 @@ class VentaAutomation extends IPSModule
             'Target day', 'Target night', 'Devices', 'Off', 'Auto', 'Sleep', 'On', 'Online', 'Offline', 'Refill water', 'Disc', 'Cleaning',
             'days', 'due', 'no devices – add them in the instance configuration', 'Dehumidifier', 'Tank full',
             'Room humidity – last 24 h', 'no history yet', 'Comfort 40–60 %', 'Room', 'Device', 'Standby', 'Day from', 'Night from',
-            'by variable', 'Day/night', 'Standby – all devices off'] as $text) {
+            'by variable', 'Day/night', 'Standby – all devices off', 'Standby active – all devices off'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         $vent = $c['ventValue'];

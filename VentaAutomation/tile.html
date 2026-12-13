@@ -50,6 +50,8 @@ button.on{background:var(--acc);color:#fff;font-weight:600}button.ask{color:var(
 /* main switch sits in the header row */
 .hd button{margin-left:auto;font-weight:600}.hd em+button{margin-left:.4em}.hd button+button{margin-left:.4em}
 button.sb{background:var(--warn);color:#fff;border-color:var(--warn)}
+button.sbw{width:100%;font-size:.9em;font-weight:600;padding:.4em .8em;white-space:normal}
+.hd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hd em{overflow:hidden;text-overflow:ellipsis}
 /* 1.21: switching times day/night */
 .tm{display:flex;flex-wrap:wrap;gap:.4em;font-size:.85em}.tm label{display:flex;align-items:center;gap:.4em;background:var(--box);border-radius:8px;padding:.25em .55em;flex:1;white-space:nowrap}
 .tm input{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.1em .3em;margin-left:auto;color-scheme:dark}
@@ -75,8 +77,9 @@ function season() {
   // header row: state badge only while active, standby + main switch on the right
   let h = '<div class="hd" style="--c:' + color + '"><i></i><span>' + esc(T('Automation')) + '</span>'
     + (D.active ? '<em>' + esc(D.standby ? T('Standby') : (D.season ? T('Heating season') : T('Pause'))) + '</em>' : '')
-    + '<button id="stby"' + (D.standby ? ' class="sb"' : '') + '>⏻ ' + esc(T('Standby')) + '</button>'
     + '<button id="main"' + (D.active ? ' class="on"' : '') + '>' + esc(D.active ? T('ON') : T('OFF')) + '</button></div>';
+  // 1.22: standby as its own full-width row (in the header it was too small and pushed the main switch out of the column)
+  h += '<button id="stby" class="sbw' + (D.standby ? ' sb' : '') + '">⏻ ' + esc(D.standby ? T('Standby active – all devices off') : T('Standby')) + '</button>';
   h += '<div class="ck">'
     + row(D.winter, T('Heating'), D.winterConfigured ? (D.winter ? T('Winter') : T('Summer')) : T('not configured'))
     + row(D.tempOk, T('Outdoor 24 h mean') + ' (< ' + D.start + ' °C)', D.outdoor === null ? T('not configured') : D.outdoor.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' °C')

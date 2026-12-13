@@ -16,6 +16,7 @@
             "Standby switches all devices off and keeps them off until standby is switched off again (manual operation at a device still has priority for 4 h).": "Standby schaltet alle Geräte aus und hält sie aus, bis Standby wieder ausgeschaltet wird (Handbedienung am Gerät hat weiterhin 4 h Vorrang).",
             "Standby": "Standby",
             "Standby – all devices off": "Standby – alle Geräte aus",
+            "Standby active – all devices off": "Standby aktiv – alle Geräte aus",
             "Day starts at": "Tag ab",
             "Night starts at": "Nacht ab",
             "Day from": "Tag ab",
