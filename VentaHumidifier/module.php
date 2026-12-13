@@ -133,6 +133,9 @@ class VentaHumidifier extends IPSModule
             case 'LED':
                 $this->SetLED((bool) $Value);
                 break;
+            case 'Standby':
+                $this->SetStandby((bool) $Value);
+                break;
             case 'Automatic':
                 $this->SetValue('Automatic', (bool) $Value);
                 if ($Value) {
@@ -238,6 +241,10 @@ class VentaHumidifier extends IPSModule
     public function SetMode(int $Mode): bool
     {
         $Mode = max(0, min(5, $Mode));
+        // 1.22: switching on by hand ends the standby of this device
+        if ($Mode > 0 && $this->GetValue('Standby')) {
+            $this->SetValue('Standby', false);
+        }
         $target = $this->GetValue('TargetHumidity');
         $ok = $this->Send($this->ModeAction($Mode, $target > 0 ? $target : null), 'manual');
         $this->WriteAttributeInteger('ManualUntil', time() + self::MANUAL_OVERRIDE);
@@ -245,6 +252,33 @@ class VentaHumidifier extends IPSModule
             $this->SetValue('Mode', $Mode);
         }
         $this->Update();
+        return $ok;
+    }
+
+    /**
+     * 1.22: standby of this device – switches it off and keeps it off (the season automation does not switch it on) until
+     * standby is switched off again or the device is switched on by hand.
+     */
+    public function SetStandby(bool $On): bool
+    {
+        $this->SetValue('Standby', $On);
+        $this->WriteAttributeInteger('ManualUntil', 0);
+        $ok = true;
+        if ($On) {
+            $this->SetValueIfChanged('Reason', $this->Translate('Standby – stays off'));
+            if ($this->GetValue('Online') && (int) $this->GetValue('Mode') !== 0) {
+                $ok = $this->Send(['Power' => false], 'standby');
+                $this->WriteAttributeInteger('LastCommand', time());
+                if ($ok) {
+                    $this->SetValue('Mode', 0);
+                }
+            }
+        } else {
+            // the season automation takes over again at its next run
+            $this->WriteAttributeInteger('LastCommand', 0);
+            $this->SetValueIfChanged('Reason', $this->Translate('Standby off – automation takes over at the next run'));
+        }
+        $this->UpdateTile();
         return $ok;
     }
 
@@ -351,7 +385,7 @@ class VentaHumidifier extends IPSModule
             'online'   => $this->GetValue('Online'), 'status' => $this->GetValue('Status'), 'mode' => $this->GetValue('Mode'),
             'target'   => $this->GetValue('TargetHumidity'), 'humidity' => $this->GetValue('RoomHumidity'),
             'water'    => $this->GetValue('WaterShortage'), 'warnings' => $this->GetValue('WarningText'),
-            'dust'     => $dust ? GetValue($dust) : null, 'auto' => $this->GetValue('Automatic'),
+            'dust'     => $dust ? GetValue($dust) : null, 'auto' => $this->GetValue('Automatic'), 'standby' => $this->GetValue('Standby'),
             'disc'     => $this->GetValue('DiscRemaining'), 'cleaning' => $this->GetValue('CleaningRemaining'), 'reason' => $this->GetValue('Reason')
         ], JSON_UNESCAPED_UNICODE);
     }
@@ -364,6 +398,15 @@ class VentaHumidifier extends IPSModule
     {
         if ($this->Kind() === 3) {
             return $this->Translate('Air purifier – not controlled by the season automation');
+        }
+        // 1.22: standby keeps the device off, also against the automation
+        if ($this->GetValue('Standby')) {
+            if ($this->GetValue('Online') && (int) $this->GetValue('Mode') !== 0 && time() - $this->ReadAttributeInteger('LastCommand') >= self::COMMAND_PAUSE) {
+                $this->WriteAttributeInteger('LastCommand', time());
+                $this->Send(['Power' => false], 'standby');
+                $this->Update();
+            }
+            return $this->Translate('Standby – stays off');
         }
         if (!$this->GetValue('Automatic')) {
             return $this->Translate('Automation off for this device');
@@ -845,7 +888,7 @@ class VentaHumidifier extends IPSModule
     /** A device that was switched off (mode Off, e.g. by the absence logic of the automation) may drop out of the WLAN – no warning then. */
     private function ExpectOnline(): bool
     {
-        return (int) $this->GetValue('Mode') !== 0;
+        return (int) $this->GetValue('Mode') !== 0 && !$this->GetValue('Standby');
     }
 
     private function CheckOfflineNotification(): void
@@ -983,6 +1026,8 @@ class VentaHumidifier extends IPSModule
             $this->SetValue('Automatic', true);
         }
         $this->RegisterVariableString('Reason', $this->Translate('Automation reason'), '', 14);
+        $this->RegisterVariableBoolean('Standby', $this->Translate('Standby'), '~Switch', 15);
+        $this->EnableAction('Standby');
         $this->RegisterVariableFloat('RoomHumidity', $this->Translate('Room humidity'), 'VENTA.Humidity', 20);
         $this->RegisterVariableFloat('DeviceHumidity', $this->Translate('Humidity at the device'), 'VENTA.Humidity', 21);
         $this->RegisterVariableFloat('Temperature', $this->Translate('Temperature'), '~Temperature', 22);
@@ -1053,13 +1098,14 @@ class VentaHumidifier extends IPSModule
         $translations = [];
         foreach (['Off', 'Auto', 'Sleep', 'Target', 'Automation', 'LED', 'Temperature', 'Humidity at the device', 'Fan', 'Level',
             'Water', 'refill', 'Hygiene disc', 'Cleaning', 'days', 'due', 'Cleaned', 'Disc changed', 'Sure?', 'Room humidity',
-            'Online', 'Offline', 'Updated', 'last reached', 'never', 'Stage', 'PM2.5', 'Warnings', 'none',
+            'Online', 'Offline', 'Updated', 'last reached', 'never', 'Stage', 'PM2.5', 'Warnings', 'none', 'Standby',
             'Reset at the device: hold Power for 4 s, then hold SERVICE (cleaning) or DISK (hygiene disc) until it goes out'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         return [
             'online'      => (bool) $get('Online'), 'status' => (string) $get('Status'), 'mode' => (int) $get('Mode'),
             'target'      => (int) $get('TargetHumidity'), 'auto' => (bool) $get('Automatic'), 'led' => $get('LED'),
+            'standby'     => (bool) $get('Standby'),
             'room'        => $get('RoomHumidity'), 'device' => $get('DeviceHumidity'), 'temperature' => $get('Temperature'),
             'water'       => $get('WaterLevel'), 'waterStage' => $get('WaterStage'), 'tank' => $this->ReadPropertyFloat('TankVolume'),
             'shortage'    => (bool) $get('WaterShortage'), 'fan' => $get('FanSpeed'),

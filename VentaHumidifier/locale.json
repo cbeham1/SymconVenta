@@ -2,6 +2,9 @@
     "translations": {
         "de": {
             "IP address or host name of the device": "IP-Adresse oder Hostname des Geräts",
+            "Standby": "Standby",
+            "Standby – stays off": "Standby – bleibt aus",
+            "Standby off – automation takes over at the next run": "Standby aus – Automatik übernimmt beim nächsten Durchlauf",
             "%s: refill water.": "%s: Wasser nachfüllen.",
             "Water %s": "Wasser %s",
             "%s is not reachable.": "%s ist nicht erreichbar.",

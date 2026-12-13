@@ -141,7 +141,7 @@
         },
         {
             "type": "Label",
-            "caption": "Standby switches all devices off and keeps them off until standby is switched off again (manual operation at a device still has priority for 4 h)."
+            "caption": "Standby is set per device (button in the device tile): the device is switched off and stays off until standby is switched off or the device is switched on by hand."
         },
         {
             "type": "ExpansionPanel",

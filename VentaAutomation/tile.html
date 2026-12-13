@@ -12,7 +12,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 /* main tile: season on the left (or top), all devices on the right (or below); sizes in em grow with the tile */
 .vt{height:100%;container-type:size;color:var(--fg);font-family:"Segoe UI",Roboto,Arial,sans-serif}
 /* top space for the tile title of the visualization */
-.in{height:100%;display:grid;grid-template-columns:minmax(15em,30%) 1fr;gap:.9em;padding:44px 14px 10px;font-size:clamp(12px,min(1.5cqw,3.4cqh),19px);line-height:1.3;overflow:hidden}
+.in{height:100%;display:grid;grid-template-columns:minmax(19em,32%) 1fr;gap:.9em;padding:44px 14px 10px;font-size:clamp(12px,min(1.5cqw,3.4cqh),19px);line-height:1.3;overflow:hidden}
 .col{display:flex;flex-direction:column;gap:.45em;min-height:0;min-width:0}
 .hd{display:flex;align-items:center;gap:.5em;font-weight:600}
 .hd i{width:.6em;height:.6em;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 .22em color-mix(in srgb,var(--c) 25%,transparent)}
@@ -48,13 +48,16 @@ button.on{background:var(--acc);color:#fff;font-weight:600}button.ask{color:var(
 .ch .tl{stroke:var(--fg);stroke-dasharray:4 4;opacity:.4}.ch path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .ch path.r{stroke-width:2.2}.ch path.d{stroke:var(--sub);stroke-width:1.3;stroke-dasharray:3 3;opacity:.8}
 /* main switch sits in the header row */
-.hd button{margin-left:auto;font-weight:600}.hd em+button{margin-left:.4em}.hd button+button{margin-left:.4em}
-button.sb{background:var(--warn);color:#fff;border-color:var(--warn)}
-button.sbw{width:100%;font-size:.9em;font-weight:600;padding:.4em .8em;white-space:normal}
-.hd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.hd em{overflow:hidden;text-overflow:ellipsis}
-/* 1.21: switching times day/night */
-.tm{display:flex;flex-wrap:wrap;gap:.4em;font-size:.85em}.tm label{display:flex;align-items:center;gap:.4em;background:var(--box);border-radius:8px;padding:.25em .55em;flex:1;white-space:nowrap}
-.tm input{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:.1em .3em;margin-left:auto;color-scheme:dark}
+.hd button{margin-left:auto;font-weight:600;flex:none}
+.hd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* 1.22: season column never spills into the charts; state card, day/night card */
+.sc{overflow:hidden auto}
+.st{display:flex;flex-direction:column;gap:.15em;background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:10px;padding:.45em .7em}
+.st b{color:var(--c);font-size:1.05em}.st span{font-size:.8em;color:var(--sub);overflow-wrap:anywhere}
+.dnc{display:flex;flex-direction:column;gap:.35em;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:.45em .6em}
+.dnc>div:first-child{display:flex;align-items:baseline;gap:.5em;font-size:.9em}.dnc>div:first-child span{margin-left:auto;color:var(--sub);font-size:.9em;white-space:nowrap}
+.tm{display:flex;flex-wrap:wrap;gap:.35em;font-size:.82em}.tm label{display:flex;align-items:center;justify-content:space-between;gap:.4em;flex:1 1 9em;color:var(--sub);white-space:nowrap}
+.tm input{font:inherit;color:var(--fg);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:.1em .3em;color-scheme:dark}
 .vl .tm input{color-scheme:light}
 /* narrow tiles: season on top, devices below; conditions in two columns (must follow the base rules) */
 @container (max-width:1000px){.in{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:.6em;overflow:auto;font-size:clamp(12px,min(2.3cqw,4cqh),17px)}
@@ -73,27 +76,28 @@ const row = (ok, text, value) => '<div style="--c:' + (ok ? 'var(--ok)' : 'var(-
 const chip = (color, text) => '<span style="--c:' + color + '">' + esc(text) + '</span>';
 
 function season() {
-  const color = !D.active ? 'var(--grey)' : (D.standby ? 'var(--warn)' : (D.season ? 'var(--blue)' : 'var(--grey)'));
-  // header row: state badge only while active, standby + main switch on the right
+  const color = !D.active ? 'var(--grey)' : (D.season ? 'var(--blue)' : 'var(--grey)');
+  // 1.22: header = name + main switch only; the state gets its own card below (no overlap in narrow columns)
   let h = '<div class="hd" style="--c:' + color + '"><i></i><span>' + esc(T('Automation')) + '</span>'
-    + (D.active ? '<em>' + esc(D.standby ? T('Standby') : (D.season ? T('Heating season') : T('Pause'))) + '</em>' : '')
     + '<button id="main"' + (D.active ? ' class="on"' : '') + '>' + esc(D.active ? T('ON') : T('OFF')) + '</button></div>';
-  // 1.22: standby as its own full-width row (in the header it was too small and pushed the main switch out of the column)
-  h += '<button id="stby" class="sbw' + (D.standby ? ' sb' : '') + '">⏻ ' + esc(D.standby ? T('Standby active – all devices off') : T('Standby')) + '</button>';
+  h += '<div class="st" style="--c:' + color + '"><b>' + esc(!D.active ? T('OFF') : (D.season ? T('Heating season') : T('Pause'))) + '</b>'
+    + '<span>' + esc(D.reason) + '</span></div>';
   h += '<div class="ck">'
     + row(D.winter, T('Heating'), D.winterConfigured ? (D.winter ? T('Winter') : T('Summer')) : T('not configured'))
     + row(D.tempOk, T('Outdoor 24 h mean') + ' (< ' + D.start + ' °C)', D.outdoor === null ? T('not configured') : D.outdoor.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' °C')
     + row(D.ventilation, T('Ventilation running'), D.ventText === null ? T('not configured') : (D.ventText === 'ON' || D.ventText === 'OFF' ? T(D.ventText) : D.ventText))
     + row(D.presence, T('Somebody at home'), D.presenceConfigured ? (D.presence ? T('yes') : T('no')) : T('not configured'))
-    + row(true, D.day ? T('Day – automatic') : T('Night – sleep mode'), T('Target') + ' ' + D.target + ' %')
     + '</div>';
-  // 1.21: switching times (only used when day/night goes by time)
-  h += D.byTime
-    ? '<div class="tm"><label>☀ ' + esc(T('Day from')) + ' <input type="time" id="DayStart" value="' + esc(D.dayStart) + '"></label>'
-      + '<label>☾ ' + esc(T('Night from')) + ' <input type="time" id="NightStart" value="' + esc(D.nightStart) + '"></label></div>'
-    : '<div class="gr">' + esc(T('Day/night')) + ' ' + esc(T('by variable')) + '</div>';
-  h += '<div class="gr">' + esc(D.reason) + ' · ' + esc(T('Off from')) + ' ' + D.humidityOff + ' %</div>';
-  return '<div class="col">' + h + '</div>';
+  // day/night card: current phase + switching times (editable when day/night goes by time)
+  h += '<div class="dnc"><div><b>' + (D.day ? '☀ ' + esc(T('Day – automatic')) : '☾ ' + esc(T('Night – sleep mode'))) + '</b><span>'
+    + esc(T('Target')) + ' ' + D.target + ' %</span></div>'
+    + (D.byTime
+      ? '<div class="tm"><label>' + esc(T('Day from')) + '<input type="time" id="DayStart" value="' + esc(D.dayStart) + '"></label>'
+        + '<label>' + esc(T('Night from')) + '<input type="time" id="NightStart" value="' + esc(D.nightStart) + '"></label></div>'
+      : '<div class="gr">' + esc(T('Day/night')) + ' ' + esc(T('by variable')) + '</div>')
+    + '</div>';
+  h += '<div class="gr">' + esc(T('Off from')) + ' ' + D.humidityOff + ' % · ' + esc(T('Target day')) + ' ' + D.targetDay + ' % · ' + esc(T('Target night')) + ' ' + D.targetNight + ' %</div>';
+  return '<div class="col sc">' + h + '</div>';
 }
 
 const num = v => v !== null && v !== undefined && v > 0 && v < 100;
@@ -120,7 +124,7 @@ function cards() {
     return '<div class="cc" style="--c:' + humColor(room) + '"><div class="ct"><b>' + esc(roomName(d.name)) + '</b><span>'
       + (room === null ? '–' : Math.round(room) + ' %') + '</span></div>'
       + '<div class="cl"><span><i></i>' + esc(T('Room')) + '</span>' + (d.dehum ? '' : '<span><i class="dd"></i>' + esc(T('Device'))
-      + (num(d.device) ? ' ' + Math.round(d.device) + ' %' : '') + '</span>') + '<span>' + esc(d.online ? (d.status || '') : T('Offline')) + '</span></div>'
+      + (num(d.device) ? ' ' + Math.round(d.device) + ' %' : '') + '</span>') + '<span>' + esc(d.online ? (d.standby ? '⏻ ' + T('Standby') : (d.status || '')) : T('Offline')) + '</span></div>'
       + '<div class="ch" data-i="' + i + '"></div></div>';
   }).join('') + '</div>';
 }
@@ -190,7 +194,6 @@ document.addEventListener('click', e => {
     act('DeviceMode', JSON.stringify({id: parseInt(b.dataset.id, 10), mode: parseInt(b.dataset.mode, 10)}));
     return;
   }
-  if (b.id === 'stby') { D.standby = !D.standby; render(); act('Standby', D.standby); return; }
   if (b.id !== 'main') return;
   // switching ON switches the devices automatically -> two steps
   if (!D.active && !b.classList.contains('ask')) {
