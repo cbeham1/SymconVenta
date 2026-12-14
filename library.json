@@ -4,9 +4,9 @@
     "name": "Venta Lokal",
     "url": "https://github.com/cbeham1/SymconVenta",
     "compatibility": {
-        "version": "7.0"
+        "version": "7.1"
     },
-    "version": "1.22",
-    "build": 24,
+    "version": "1.23",
+    "build": 25,
     "date": 0
 }
