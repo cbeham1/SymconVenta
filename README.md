@@ -31,6 +31,7 @@ Detected automatically. Not supported: Tuya-cloud-only devices (from late 2024) 
   day automatic 45 %, night sleep 50 %; mould protection from 60 %; dehumidifiers on above 60 % outside the season;
   manual operation has priority for 4 h
 * Notifications (tile push or own script): water, tank full, maintenance due, offline
+* 24 h humidity charts in the automation tile from the archive – only variables that are already logged. The module never switches logging on by itself; the configuration form of Venta Automation lists the variables that are not logged and offers a button (with confirmation) to switch it on
 
 ## Setup
 
@@ -42,7 +43,7 @@ Detected automatically. Not supported: Tuya-cloud-only devices (from late 2024) 
 
 Notification script: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (same for add and remove;
 since 1.14 the script is called without waiting, so a return value of add is no longer passed back). Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
-`VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`.
+`VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`, `VENTAA_EnableHistoryLogging`.
 
 Announcement interface v1 (from 1.17, for announcement modules such as "Info Announcements"): `VENTA_GetAnnouncement(id, Context)` and
 `VENTAD_GetAnnouncement(id, Context)` return JSON `{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}` –
@@ -54,12 +55,13 @@ accept only one field per command (handled by the module).
 
 ## Changelog
 
+* 1.24 – logging is no longer switched on automatically: charts only use variables that are already logged; hint and button (with confirmation) in the configuration form of Venta Automation (`VENTAA_EnableHistoryLogging`)
 * 1.17 – announcement interface `VENTA_GetAnnouncement` / `VENTAD_GetAnnouncement` for announcement modules
 
 * 1.14 – offline warning in the log only after 15 min and only if the device should be on (not when switched off, e.g. by the absence logic); message when reachable again; notification script called asynchronously (never blocks) with `KEY` (instance-event) for add/remove
 * 1.13 – charts with a fixed scale 20–70 %rF; invalid archive values (0/-1 while a device delivered nothing) are skipped
-* 1.12 – one chart per room side by side (common scale); the room sensor configured at the device has priority (main line), the humidity measured at the device is shown as a thin dashed line; logging is switched on for both if necessary
-* 1.11 – main tile of the automation shows the room humidity of all devices of the last 24 h as a chart instead of the device cards (archive, 5-minute averages; logging of the room humidity is switched on if no logged sensor is configured)
+* 1.12 – one chart per room side by side (common scale); the room sensor configured at the device has priority (main line), the humidity measured at the device is shown as a thin dashed line; (1.24: only logged variables)
+* 1.11 – main tile of the automation shows the room humidity of all devices of the last 24 h as a chart instead of the device cards (archive, 5-minute averages)
 * 1.10 – v0 devices (LPH60): a command without confirmation is read back; "Command failed" only if the device state really differs
 * 1.9 – no device polling and no notification scripts while Symcon starts or shuts down (a timer waiting for a notification script blocked the shutdown)
 * 1.4 – redesigned tiles: humidity gauge with comfort band and target marker, value grid with icons, boxed maintenance block, humidity bars in the main and dehumidifier tile

@@ -108,6 +108,20 @@ class VentaAutomation extends IPSModule
         }
     }
 
+    public function GetConfigurationForm(): string
+    {
+        $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+        $missing = IPS_GetKernelRunlevel() === KR_READY ? $this->UnloggedHistoryVariables() : [];
+        array_splice($form['actions'], 1, 0, [
+            ['type' => 'Label', 'name' => 'HistoryHint', 'caption' => $this->HistoryHint()],
+            ['type' => 'Button', 'name' => 'HistoryLoggingButton', 'caption' => 'Switch on logging for the chart variables',
+                'visible' => $missing !== [],
+                'confirm' => 'Switch on logging in the archive for the listed variables? The history starts from then on.',
+                'onClick' => 'VENTAA_EnableHistoryLogging($id);']
+        ]);
+        return json_encode($form);
+    }
+
     public function GetVisualizationTile(): string
     {
         $json = json_encode($this->TileData($this->Conditions()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
@@ -234,7 +248,9 @@ class VentaAutomation extends IPSModule
     /**
      * 1.11/1.12: humidity of the last 24 h per device (5-minute averages from the archive) for the charts in the main tile.
      * r = room: the room sensor configured at the device (priority), otherwise the room humidity variable of the device;
-     * d = humidity measured at the device. Logging is switched on once if necessary. Cached for 5 minutes.
+     * d = humidity measured at the device. Cached for 5 minutes.
+     * 1.24: only variables that are already logged are used - logging is owned by the user and is never switched on
+     * automatically (see EnableHistoryLogging, button with confirmation in the configuration form).
      */
     private function History(): array
     {
@@ -248,39 +264,94 @@ class VentaAutomation extends IPSModule
         }
         $archive = $archives[0];
         $series = [];
-        $changed = false;
-        foreach ($this->DeviceIDs() as $id) {
-            $dehum = $this->IsDehumidifier($id);
-            // 1.12: r = room (sensor has priority), d = humidity measured at the device
-            $room = $this->LoggedVariable($archive, (int) @IPS_GetProperty($id, $dehum ? 'HumidityVariable' : 'RoomHumidityVariable'), $changed);
-            if ($room === 0) {
-                $own = @IPS_GetObjectIDByIdent($dehum ? 'Humidity' : 'RoomHumidity', $id);
-                $room = $this->LoggedVariable($archive, $own === false ? 0 : $own, $changed);
+        foreach ($this->HistoryCandidates() as $id => $vars) {
+            $room = 0;
+            foreach ($vars['r'] as $vid) {
+                if (@AC_GetLoggingStatus($archive, $vid)) {
+                    $room = $vid;
+                    break;
+                }
             }
-            $device = @IPS_GetObjectIDByIdent('DeviceHumidity', $id);
-            $series[(string) $id] = [
-                'r' => $this->Points($archive, $room),
-                'd' => $dehum || $device === false ? [] : $this->Points($archive, $this->LoggedVariable($archive, $device, $changed))
-            ];
-        }
-        if ($changed) {
-            AC_ApplyChanges($archive);
+            $device = $vars['d'] > 0 && @AC_GetLoggingStatus($archive, $vars['d']) ? $vars['d'] : 0;
+            $series[(string) $id] = ['r' => $this->Points($archive, $room), 'd' => $this->Points($archive, $device)];
         }
         $this->SetBuffer('History2', json_encode(['time' => time(), 'series' => $series]));
         return $series;
     }
 
-    /** Returns the variable if it exists; switches logging on if it is not logged yet (history starts from then on). */
-    private function LoggedVariable(int $archive, int $vid, bool &$changed): int
+    /** Variables that can be shown in the charts per device: r = room candidates in order of priority, d = device humidity. */
+    private function HistoryCandidates(): array
     {
-        if ($vid <= 0 || !IPS_VariableExists($vid)) {
+        $list = [];
+        foreach ($this->DeviceIDs() as $id) {
+            $dehum = $this->IsDehumidifier($id);
+            $room = [];
+            $sensor = (int) @IPS_GetProperty($id, $dehum ? 'HumidityVariable' : 'RoomHumidityVariable');
+            if ($sensor > 0 && IPS_VariableExists($sensor)) {
+                $room[] = $sensor;
+            }
+            $own = @IPS_GetObjectIDByIdent($dehum ? 'Humidity' : 'RoomHumidity', $id);
+            if ($own !== false && IPS_VariableExists($own)) {
+                $room[] = $own;
+            }
+            $device = $dehum ? false : @IPS_GetObjectIDByIdent('DeviceHumidity', $id);
+            $list[$id] = ['r' => $room, 'd' => $device === false ? 0 : (int) $device];
+        }
+        return $list;
+    }
+
+    /** Variables for the charts that are not logged yet (for the hint and the button in the configuration form). */
+    private function UnloggedHistoryVariables(): array
+    {
+        $archives = IPS_GetInstanceListByModuleID(self::ARCHIVE_GUID);
+        if ($archives === []) {
+            return [];
+        }
+        $missing = [];
+        foreach ($this->HistoryCandidates() as $vars) {
+            // room: only the variable with the highest priority (the one that would be charted)
+            foreach (array_merge(array_slice($vars['r'], 0, 1), $vars['d'] > 0 ? [$vars['d']] : []) as $vid) {
+                if (!@AC_GetLoggingStatus($archives[0], $vid)) {
+                    $missing[] = $vid;
+                }
+            }
+        }
+        return array_values(array_unique($missing));
+    }
+
+    /**
+     * 1.24: switches logging on for the chart variables. Only called by the user via the button in the configuration
+     * form (with confirmation dialog) - never automatically.
+     */
+    public function EnableHistoryLogging(): int
+    {
+        $archives = IPS_GetInstanceListByModuleID(self::ARCHIVE_GUID);
+        if ($archives === []) {
+            echo $this->Translate('No archive instance found.');
             return 0;
         }
-        if (!@AC_GetLoggingStatus($archive, $vid)) {
-            AC_SetLoggingStatus($archive, $vid, true);
-            $changed = true;
+        $missing = $this->UnloggedHistoryVariables();
+        foreach ($missing as $vid) {
+            AC_SetLoggingStatus($archives[0], $vid, true);
         }
-        return $vid;
+        if ($missing !== []) {
+            AC_ApplyChanges($archives[0]);
+        }
+        $this->SetBuffer('History2', '');
+        $this->UpdateFormField('HistoryHint', 'caption', $this->HistoryHint());
+        $this->UpdateFormField('HistoryLoggingButton', 'visible', false);
+        echo sprintf($this->Translate('Logging switched on for %d variable(s).'), count($missing));
+        return count($missing);
+    }
+
+    private function HistoryHint(): string
+    {
+        $missing = $this->UnloggedHistoryVariables();
+        if ($missing === []) {
+            return $this->Translate('Charts in the tile: all humidity variables used are logged.');
+        }
+        $names = array_map(fn ($v) => IPS_GetLocation($v) . ' (#' . $v . ')', $missing);
+        return $this->Translate('Charts in the tile only show logged variables. Not logged:') . ' ' . implode(', ', $names);
     }
 
     /** 5-minute averages of the last 24 h, oldest first. */

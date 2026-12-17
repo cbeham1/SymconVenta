@@ -31,6 +31,7 @@ Automatisch erkannt. Nicht unterstützt: reine Tuya-Cloud-Geräte (ab Ende 2024)
   Tag Automatik 45 %, Nacht Schlafmodus 50 %; Schimmelschutz ab 60 %; Entfeuchter über 60 % außerhalb des Winters;
   manuelle Bedienung hat 4 h Vorrang
 * Benachrichtigungen (Kachel-Push oder eigenes Skript): Wasser, Tank voll, Wartung fällig, offline
+* 24-h-Feuchteverlauf in der Automatik-Kachel aus dem Archiv – nur bereits geloggte Variablen. Das Modul schaltet das Logging nie selbst ein; das Konfigurationsformular der Venta Automation zeigt nicht geloggte Variablen und bietet einen Knopf (mit Rückfrage) zum Einschalten
 
 ## Einrichtung
 
@@ -42,7 +43,7 @@ Automatisch erkannt. Nicht unterstützt: reine Tuya-Cloud-Geräte (ab Ende 2024)
 
 Benachrichtigungsskript: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (bei add und remove gleich;
 ab 1.14 Aufruf ohne Warten, ein Rückgabewert von add wird nicht mehr zurückgegeben). Funktionen: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
-`VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`.
+`VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`, `VENTAA_EnableHistoryLogging`.
 
 Durchsage-Schnittstelle v1 (ab 1.17, für Durchsage-Module wie „Infodurchsagen“): `VENTA_GetAnnouncement(id, Context)` und
 `VENTAD_GetAnnouncement(id, Context)` liefern JSON `{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}` –
