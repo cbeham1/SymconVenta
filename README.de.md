@@ -42,7 +42,7 @@ Automatisch erkannt. Nicht unterstützt: reine Tuya-Cloud-Geräte (ab Ende 2024)
 4. Eine **Venta Automation**: Geräte eintragen, Bedingungsvariablen wählen, auf eine Kachelseite legen und einschalten.
 
 Benachrichtigungsskript: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (bei add und remove gleich;
-ab 1.14 Aufruf ohne Warten, ein Rückgabewert von add wird nicht mehr zurückgegeben). Funktionen: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
+ab 1.14 Aufruf ohne Warten, ein Rückgabewert von add wird nicht mehr zurückgegeben). Funktionen: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_SetLEDColor`, `VENTA_ResetDisc`,
 `VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`, `VENTAA_EnableHistoryLogging`.
 
 Durchsage-Schnittstelle v1 (ab 1.17, für Durchsage-Module wie „Infodurchsagen“): `VENTA_GetAnnouncement(id, Context)` und

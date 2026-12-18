@@ -133,6 +133,9 @@ class VentaHumidifier extends IPSModule
             case 'LED':
                 $this->SetLED((bool) $Value);
                 break;
+            case 'LEDColor':
+                $this->SetLEDColor((int) $Value);
+                break;
             case 'Standby':
                 $this->SetStandby((bool) $Value);
                 break;
@@ -302,6 +305,37 @@ class VentaHumidifier extends IPSModule
         }
         $this->Update();
         return $ok;
+    }
+
+    /**
+     * 1.25: color of the LED strip (v2 devices), $Color as 0xRRGGBB. The device takes every channel only as 0..100
+     * (#00FF00 is stored as #006400) -> channels are scaled 0..255 <-> 0..100.
+     */
+    public function SetLEDColor(int $Color): bool
+    {
+        $Color = max(0, min(0xFFFFFF, $Color));
+        $ok = $this->Send(['LEDStrip' => self::ColorToDevice($Color)], 'manual');
+        if ($ok && @$this->GetIDForIdent('LEDColor')) {
+            $this->SetValue('LEDColor', $Color);
+        }
+        $this->Update();
+        return $ok;
+    }
+
+    /** 0xRRGGBB (0..255 per channel) -> "#RRGGBB" with 0..100 per channel, as the device expects it. */
+    private static function ColorToDevice(int $Color): string
+    {
+        return sprintf('#%02X%02X%02X', (int) round(($Color >> 16 & 255) * 100 / 255), (int) round(($Color >> 8 & 255) * 100 / 255), (int) round(($Color & 255) * 100 / 255));
+    }
+
+    /** "#RRGGBB" of the device (0..100 per channel) -> 0xRRGGBB (0..255 per channel); null if invalid. */
+    private static function ColorFromDevice($Value): ?int
+    {
+        if (!is_string($Value) || !preg_match('/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i', $Value, $m)) {
+            return null;
+        }
+        $c = array_map(fn ($h) => (int) round(min(100, hexdec($h)) * 255 / 100), [$m[1], $m[2], $m[3]]);
+        return ($c[0] << 16) | ($c[1] << 8) | $c[2];
     }
 
     /** Hygiene disc changed: the remaining time starts again. */
@@ -694,6 +728,7 @@ class VentaHumidifier extends IPSModule
             'rpm'        => $this->Valid($rpm) && $rpm < 10000 ? (int) $rpm : null,
             'warnings'   => (int) ($i['Warnings'] ?? 0),
             'led'        => isset($a['LEDStripActive']) ? (bool) $a['LEDStripActive'] : null,
+            'ledColor'   => self::ColorFromDevice($a['LEDStrip'] ?? null),
             // operating time since the last disc change in 5-minute steps
             'discMinutes'=> $this->Valid($i['DiscIonT'] ?? null) ? (int) $i['DiscIonT'] * 5 : null,
             // v2: operating time since the last cleaning in 10-minute steps (service indicator at 2016 = 14 days)
@@ -727,6 +762,9 @@ class VentaHumidifier extends IPSModule
         }
         if ($w['led'] !== null) {
             $this->SetValueIfChanged('LED', $w['led']);
+        }
+        if ($w['ledColor'] !== null) {
+            $this->SetValueIfChanged('LEDColor', $w['ledColor']);
         }
         foreach (['humidity'   => 'DeviceHumidity', 'temperature' => 'Temperature', 'water' => 'WaterLevel', 'waterStage' => 'WaterStage',
             'fan'              => 'FanSpeed', 'rpm' => 'FanRpm'] as $key => $ident) {
@@ -1019,6 +1057,12 @@ class VentaHumidifier extends IPSModule
         if ($hasLed) {
             $this->EnableAction('LED');
         }
+        // 1.25: LED color only on v2 devices (the v0 LPH60 has no "LEDStrip" field)
+        $hasColor = $this->ReadAttributeInteger('DetectedProtocol') === self::PROTOCOL_V2;
+        $this->MaintainVariable('LEDColor', $this->Translate('LED color'), VARIABLETYPE_INTEGER, '~HexColor', 12, $hasColor);
+        if ($hasColor) {
+            $this->EnableAction('LEDColor');
+        }
         $new = @$this->GetIDForIdent('Automatic') === false;
         $this->RegisterVariableBoolean('Automatic', $this->Translate('Automation'), '~Switch', 13);
         $this->EnableAction('Automatic');
@@ -1096,7 +1140,7 @@ class VentaHumidifier extends IPSModule
             return $id === false || $id === 0 ? null : GetValue($id);
         };
         $translations = [];
-        foreach (['Off', 'Auto', 'Sleep', 'Target', 'Automation', 'LED', 'Temperature', 'Humidity at the device', 'Fan', 'Level',
+        foreach (['Off', 'Auto', 'Sleep', 'Target', 'Automation', 'LED', 'LED color', 'Temperature', 'Humidity at the device', 'Fan', 'Level',
             'Water', 'refill', 'Hygiene disc', 'Cleaning', 'days', 'due', 'Cleaned', 'Disc changed', 'Sure?', 'Room humidity',
             'Online', 'Offline', 'Updated', 'last reached', 'never', 'Stage', 'PM2.5', 'Warnings', 'none', 'Standby',
             'Reset at the device: hold Power for 4 s, then hold SERVICE (cleaning) or DISK (hygiene disc) until it goes out'] as $text) {
@@ -1105,6 +1149,7 @@ class VentaHumidifier extends IPSModule
         return [
             'online'      => (bool) $get('Online'), 'status' => (string) $get('Status'), 'mode' => (int) $get('Mode'),
             'target'      => (int) $get('TargetHumidity'), 'auto' => (bool) $get('Automatic'), 'led' => $get('LED'),
+            'ledColor'    => $get('LEDColor'),
             'standby'     => (bool) $get('Standby'),
             'room'        => $get('RoomHumidity'), 'device' => $get('DeviceHumidity'), 'temperature' => $get('Temperature'),
             'water'       => $get('WaterLevel'), 'waterStage' => $get('WaterStage'), 'tank' => $this->ReadPropertyFloat('TankVolume'),

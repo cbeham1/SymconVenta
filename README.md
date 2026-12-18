@@ -42,7 +42,7 @@ Detected automatically. Not supported: Tuya-cloud-only devices (from late 2024) 
 4. One **Venta Automation**: add the devices, select the condition variables, put it on a tile page and switch it on.
 
 Notification script: `$_IPS['ACTION']` add/remove, `EVENT`, `TITLE`, `TEXT`, `INSTANCE`, `KEY` (same for add and remove;
-since 1.14 the script is called without waiting, so a return value of add is no longer passed back). Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_ResetDisc`,
+since 1.14 the script is called without waiting, so a return value of add is no longer passed back). Functions: `VENTA_SetMode`, `VENTA_SetTargetHumidity`, `VENTA_SetLED`, `VENTA_SetLEDColor`, `VENTA_ResetDisc`,
 `VENTA_ResetCleaning`, `VENTA_GetState`, `VENTAD_SetPower`, `VENTAA_Update`, `VENTAA_EnableHistoryLogging`.
 
 Announcement interface v1 (from 1.17, for announcement modules such as "Info Announcements"): `VENTA_GetAnnouncement(id, Context)` and
@@ -55,6 +55,7 @@ accept only one field per command (handled by the module).
 
 ## Changelog
 
+* 1.25 – LED color for LW73/LW74 and LP73/LP74 (variable LED color, color field in the device tile; the device takes 0–100 % per channel, the module scales)
 * 1.24 – logging is no longer switched on automatically: charts only use variables that are already logged; hint and button (with confirmation) in the configuration form of Venta Automation (`VENTAA_EnableHistoryLogging`)
 * 1.17 – announcement interface `VENTA_GetAnnouncement` / `VENTAD_GetAnnouncement` for announcement modules
 

@@ -37,6 +37,8 @@ button.on{background:var(--acc);color:#fff;font-weight:600}button.ask{color:var(
 button.sb{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:600}
 .lb{color:var(--sub);font-size:.82em;padding:.35em .6em;flex:none}
 .dis{opacity:.4;pointer-events:none}
+.lc{width:2.2em;height:1.75em;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--box);cursor:pointer;font-size:.82em}
+.lc::-webkit-color-swatch-wrapper{padding:0}.lc::-webkit-color-swatch{border:0;border-radius:5px}.lc::-moz-color-swatch{border:0;border-radius:5px}
 .bar{display:grid;grid-template-columns:6.5em 1fr auto;align-items:center;gap:.5em;font-size:.82em}.bar span{color:var(--sub)}
 .tr{height:.55em;border-radius:.3em;background:var(--track);overflow:hidden}.tr i{display:block;height:100%;border-radius:.3em;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent),var(--c))}
 .mt{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:.45em .65em}
@@ -111,7 +113,10 @@ function render() {
     + btn('data-auto="1"', T('Automation'), D.auto)
     // 1.22: standby of this device (off and stays off, the automation does not switch it on)
     + '<button data-standby="1"' + (D.standby ? ' class="sb"' : '') + '>⏻ ' + esc(T('Standby')) + '</button>'
-    + (D.led === null ? '' : btn('data-led="1"', T('LED'), !!D.led)) + '</div>';
+    + (D.led === null ? '' : btn('data-led="1"', T('LED'), !!D.led))
+    // 1.25: LED color (v2 devices)
+    + (D.ledColor === null || D.ledColor === undefined ? '' : '<input type="color" id="lc" class="lc" title="' + esc(T('LED color')) + '" value="#' + ('00000' + Number(D.ledColor).toString(16)).slice(-6) + '">')
+    + '</div>';
   // water and maintenance
   let m = '';
   if (D.water !== null && D.tank > 0) {
@@ -144,6 +149,14 @@ function theme() {
   vt.classList.toggle('vl', b < 0 ? matchMedia('(prefers-color-scheme: light)').matches : b >= (f < 0 ? 128 : f));
 }
 
+// 1.25: LED color – sent when the color picker is closed
+document.addEventListener('change', e => {
+  if (e.target.id !== 'lc') return;
+  D.ledColor = parseInt(e.target.value.slice(1), 16);
+  e.target.blur();
+  act('LEDColor', D.ledColor);
+});
+
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -161,6 +174,8 @@ document.addEventListener('click', e => {
 
 function handleMessage(data) {
   D = typeof data === 'string' ? JSON.parse(data) : data;
+  // do not close an open color picker by redrawing
+  if (document.activeElement && document.activeElement.id === 'lc') return;
   theme(); render();
 }
 
