@@ -55,6 +55,7 @@ accept only one field per command (handled by the module).
 
 ## Changelog
 
+* 1.26 – season automation: before showing "command pending" the device is read once more; no stale hint any more when the command was already applied
 * 1.25 – LED color for LW73/LW74 and LP73/LP74 (variable LED color, color field in the device tile; the device takes 0–100 % per channel, the module scales)
 * 1.24 – logging is no longer switched on automatically: charts only use variables that are already logged; hint and button (with confirmation) in the configuration form of Venta Automation (`VENTAA_EnableHistoryLogging`)
 * 1.17 – announcement interface `VENTA_GetAnnouncement` / `VENTAD_GetAnnouncement` for announcement modules

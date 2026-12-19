@@ -466,18 +466,27 @@ class VentaHumidifier extends IPSModule
             $reason = sprintf($this->Translate('Room humidity ≥ %d %% (mould protection)'), (int) $limit);
         }
         $target = $mode > 0 ? (int) ($s['target'] ?? 45) : null;
-        $current = $this->GetValue('Mode');
-        $fits = $mode === 0 ? $current === 0 : ($current === $mode && $this->GetValue('TargetHumidity') === $target);
-        if ($fits) {
+        if ($this->Fits($mode, $target)) {
             return $reason;
         }
         if ($now - $this->ReadAttributeInteger('LastCommand') < self::COMMAND_PAUSE) {
+            // 1.26: the stored state may be older than the device (command applied after the last poll) -> read once before reporting it as pending
+            if ($this->Update() && $this->Fits($mode, $target)) {
+                return $reason;
+            }
             return $reason . ' (' . $this->Translate('command pending') . ')';
         }
         $this->WriteAttributeInteger('LastCommand', $now);
         $this->Send($this->ModeAction($mode, $target), 'automation: ' . $reason);
         $this->Update();
         return $reason;
+    }
+
+    /** True if the device already runs in $mode (0 off, 1 automatic, 2 sleep, 3+ fan stage) with $target. */
+    private function Fits(int $mode, ?int $target): bool
+    {
+        $current = $this->GetValue('Mode');
+        return $mode === 0 ? $current === 0 : ($current === $mode && $this->GetValue('TargetHumidity') === $target);
     }
 
     private function ModeAction(int $mode, ?int $target): array
