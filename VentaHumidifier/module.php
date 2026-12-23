@@ -322,22 +322,6 @@ class VentaHumidifier extends IPSModule
         return $ok;
     }
 
-    /** 0xRRGGBB (0..255 per channel) -> "#RRGGBB" with 0..100 per channel, as the device expects it. */
-    private static function ColorToDevice(int $Color): string
-    {
-        return sprintf('#%02X%02X%02X', (int) round(($Color >> 16 & 255) * 100 / 255), (int) round(($Color >> 8 & 255) * 100 / 255), (int) round(($Color & 255) * 100 / 255));
-    }
-
-    /** "#RRGGBB" of the device (0..100 per channel) -> 0xRRGGBB (0..255 per channel); null if invalid. */
-    private static function ColorFromDevice($Value): ?int
-    {
-        if (!is_string($Value) || !preg_match('/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i', $Value, $m)) {
-            return null;
-        }
-        $c = array_map(fn ($h) => (int) round(min(100, hexdec($h)) * 255 / 100), [$m[1], $m[2], $m[3]]);
-        return ($c[0] << 16) | ($c[1] << 8) | $c[2];
-    }
-
     /** Hygiene disc changed: the remaining time starts again. */
     public function ResetDisc(): void
     {
@@ -422,6 +406,22 @@ class VentaHumidifier extends IPSModule
             'dust'     => $dust ? GetValue($dust) : null, 'auto' => $this->GetValue('Automatic'), 'standby' => $this->GetValue('Standby'),
             'disc'     => $this->GetValue('DiscRemaining'), 'cleaning' => $this->GetValue('CleaningRemaining'), 'reason' => $this->GetValue('Reason')
         ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** 0xRRGGBB (0..255 per channel) -> "#RRGGBB" with 0..100 per channel, as the device expects it. */
+    private static function ColorToDevice(int $Color): string
+    {
+        return sprintf('#%02X%02X%02X', (int) round(($Color >> 16 & 255) * 100 / 255), (int) round(($Color >> 8 & 255) * 100 / 255), (int) round(($Color & 255) * 100 / 255));
+    }
+
+    /** "#RRGGBB" of the device (0..100 per channel) -> 0xRRGGBB (0..255 per channel); null if invalid. */
+    private static function ColorFromDevice($Value): ?int
+    {
+        if (!is_string($Value) || !preg_match('/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i', $Value, $m)) {
+            return null;
+        }
+        $c = array_map(fn ($h) => (int) round(min(100, hexdec($h)) * 255 / 100), [$m[1], $m[2], $m[3]]);
+        return ($c[0] << 16) | ($c[1] << 8) | $c[2];
     }
 
     // ---------------------------------------------------------------------------------------------------------------

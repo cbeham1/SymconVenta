@@ -114,7 +114,7 @@ class VentaAutomation extends IPSModule
         $missing = IPS_GetKernelRunlevel() === KR_READY ? $this->UnloggedHistoryVariables() : [];
         array_splice($form['actions'], 1, 0, [
             ['type' => 'Label', 'name' => 'HistoryHint', 'caption' => $this->HistoryHint()],
-            ['type' => 'Button', 'name' => 'HistoryLoggingButton', 'caption' => 'Switch on logging for the chart variables',
+            ['type'       => 'Button', 'name' => 'HistoryLoggingButton', 'caption' => 'Switch on logging for the chart variables',
                 'visible' => $missing !== [],
                 'confirm' => 'Switch on logging in the archive for the listed variables? The history starts from then on.',
                 'onClick' => 'VENTAA_EnableHistoryLogging($id);']
@@ -193,6 +193,31 @@ class VentaAutomation extends IPSModule
         }
         $this->UpdateTile($c);
         return true;
+    }
+
+    /**
+     * 1.24: switches logging on for the chart variables. Only called by the user via the button in the configuration
+     * form (with confirmation dialog) - never automatically.
+     */
+    public function EnableHistoryLogging(): int
+    {
+        $archives = IPS_GetInstanceListByModuleID(self::ARCHIVE_GUID);
+        if ($archives === []) {
+            echo $this->Translate('No archive instance found.');
+            return 0;
+        }
+        $missing = $this->UnloggedHistoryVariables();
+        foreach ($missing as $vid) {
+            AC_SetLoggingStatus($archives[0], $vid, true);
+        }
+        if ($missing !== []) {
+            AC_ApplyChanges($archives[0]);
+        }
+        $this->SetBuffer('History2', '');
+        $this->UpdateFormField('HistoryHint', 'caption', $this->HistoryHint());
+        $this->UpdateFormField('HistoryLoggingButton', 'visible', false);
+        echo sprintf($this->Translate('Logging switched on for %d variable(s).'), count($missing));
+        return count($missing);
     }
 
     private function DeviceIDs(): array
@@ -317,31 +342,6 @@ class VentaAutomation extends IPSModule
             }
         }
         return array_values(array_unique($missing));
-    }
-
-    /**
-     * 1.24: switches logging on for the chart variables. Only called by the user via the button in the configuration
-     * form (with confirmation dialog) - never automatically.
-     */
-    public function EnableHistoryLogging(): int
-    {
-        $archives = IPS_GetInstanceListByModuleID(self::ARCHIVE_GUID);
-        if ($archives === []) {
-            echo $this->Translate('No archive instance found.');
-            return 0;
-        }
-        $missing = $this->UnloggedHistoryVariables();
-        foreach ($missing as $vid) {
-            AC_SetLoggingStatus($archives[0], $vid, true);
-        }
-        if ($missing !== []) {
-            AC_ApplyChanges($archives[0]);
-        }
-        $this->SetBuffer('History2', '');
-        $this->UpdateFormField('HistoryHint', 'caption', $this->HistoryHint());
-        $this->UpdateFormField('HistoryLoggingButton', 'visible', false);
-        echo sprintf($this->Translate('Logging switched on for %d variable(s).'), count($missing));
-        return count($missing);
     }
 
     private function HistoryHint(): string
