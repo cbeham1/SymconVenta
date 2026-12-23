@@ -69,6 +69,7 @@ accept only one field per command (handled by the module).
 
 ## Changelog
 
+* 1.28 – LPH60 (protocol v0): settings the device has not taken over (e.g. sleep mode) are sent again, up to three times
 * 1.27 – device tile: target humidity 60 % selectable
 * 1.26 – season automation: before showing "command pending" the device is read once more; no stale hint any more when the command was already applied
 * 1.25 – LED color for LW73/LW74 and LP73/LP74 (variable LED color, color field in the device tile; the device takes 0–100 % per channel, the module scales)

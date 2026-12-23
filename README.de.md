@@ -69,6 +69,7 @@ eigene Tests. v0-Geräte übernehmen nur ein Feld je Befehl (erledigt das Modul)
 
 ## Versionen
 
+* 1.28 – LPH60 (Protokoll v0): nicht übernommene Einstellungen (z. B. Schlafmodus) werden bis zu dreimal nachgesendet
 * 1.27 – Gerätekachel: Zielfeuchte 60 % wählbar
 * 1.26 – kein veralteter Hinweis „Befehl ausstehend“ mehr
 * 1.25 – LED-Farbe für LW73/LW74 und LP73/LP74

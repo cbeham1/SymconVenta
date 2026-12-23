@@ -560,7 +560,19 @@ class VentaHumidifier extends IPSModule
         if (!$ok && $protocol === self::PROTOCOL_V0) {
             // 1.10: v0 devices (LPH60) sometimes do not confirm a single field although it is applied -> read back
             IPS_Sleep(1000);
-            $ok = $this->Confirmed($action);
+            $missing = $this->MissingFields($action);
+            // 1.28: send only the fields again that the device has not taken over (single commands get lost now and then);
+            // null = device could not be read -> only read again
+            for ($try = 1; $try <= 3 && $missing !== []; $try++) {
+                $this->SendDebug('Send', $missing === null ? 'read-back failed, reading again' : 'read-back differs, sending again: ' . json_encode($missing), 0);
+                foreach ($missing ?? [] as $field => $value) {
+                    $this->Tcp([$field => $value]);
+                    IPS_Sleep(800);
+                }
+                IPS_Sleep(1000);
+                $missing = $this->MissingFields($action);
+            }
+            $ok = $missing === [];
             $this->SendDebug('Send', 'read-back ' . ($ok ? 'matches' : 'differs'), 0);
         }
         $this->SendDebug('Send', json_encode($action) . ' (' . $source . ') -> ' . ($ok ? 'OK' : 'FAILED'), 0);
@@ -570,24 +582,28 @@ class VentaHumidifier extends IPSModule
         return $ok;
     }
 
-    /** v0: reads the device and checks that the commanded fields are set (Automatic is skipped: sleep mode resets it on the LPH60). */
-    private function Confirmed(array $action): bool
+    /**
+     * v0: reads the device and returns the commanded fields that are not set, null if it cannot be read
+     * (Automatic is skipped: sleep mode resets it on the LPH60).
+     */
+    private function MissingFields(array $action): ?array
     {
         $read = $this->Tcp(null);
         $actual = $read['ok'] ? ($read['data']['Action'] ?? null) : null;
         if (!is_array($actual)) {
-            return false;
+            return null;
         }
+        $missing = [];
         $power = (bool) ($action['Power'] ?? ($actual['Power'] ?? false));
         foreach (['Power', 'SleepMode', 'FanSpeed', 'TargetHum'] as $field) {
             if (!array_key_exists($field, $action) || ($field !== 'Power' && !$power)) {
                 continue;
             }
             if (!array_key_exists($field, $actual) || (is_bool($action[$field]) ? (bool) $actual[$field] !== $action[$field] : (int) $actual[$field] !== (int) $action[$field])) {
-                return false;
+                $missing[$field] = $action[$field];
             }
         }
-        return true;
+        return $missing;
     }
 
     /** v2: HTTP POST /datastructure. */
