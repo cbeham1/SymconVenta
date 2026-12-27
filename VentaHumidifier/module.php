@@ -31,6 +31,7 @@ class VentaHumidifier extends IPSModule
     private const OFFLINE_NOTIFY = 7200;
     private const OFFLINE_LOG = 900;
     private const HUMIDITY_HYSTERESIS = 5.0;
+    private const LEVEL_HYSTERESIS = 2.0;
     // device types with PM2.5 sensor (Measure.Dust): LP60, LPH60, LW60, AP902, AH902
     private const PM_TYPES = [1, 2, 3, 11, 12];
     // v0 Measure.WaterLevel
@@ -347,7 +348,7 @@ class VentaHumidifier extends IPSModule
     }
 
     /**
-     * Called by the Venta Automation instance. $State (JSON): season (bool), mode (0 off, 1 automatic, 2 sleep), target (int),
+     * Called by the Venta Automation instance. $State (JSON): season (bool), mode (0 off, 1 automatic, 2 sleep, 3-5 level 1-3 up to the target), target (int),
      * humidityOff (float), reason (string). Returns the reason shown at the device.
      */
     public function ApplyAutomation(string $State): string
@@ -466,6 +467,9 @@ class VentaHumidifier extends IPSModule
             $reason = sprintf($this->Translate('Room humidity ≥ %d %% (mould protection)'), (int) $limit);
         }
         $target = $mode > 0 ? (int) ($s['target'] ?? 45) : null;
+        if ($mode > 2) {
+            $mode = $this->LevelOrSleep($mode, (int) $target, (float) $humidity);
+        }
         if ($this->Fits($mode, $target)) {
             return $reason;
         }
@@ -486,7 +490,20 @@ class VentaHumidifier extends IPSModule
     private function Fits(int $mode, ?int $target): bool
     {
         $current = $this->GetValue('Mode');
-        return $mode === 0 ? $current === 0 : ($current === $mode && $this->GetValue('TargetHumidity') === $target);
+        // 1.29: a fixed level (3..5) has no target humidity on the device
+        return $mode === 0 || $mode > 2 ? $current === $mode : ($current === $mode && $this->GetValue('TargetHumidity') === $target);
+    }
+
+    /**
+     * 1.29: a fixed level does not know a target humidity, so the module regulates: level below the target, sleep mode
+     * from the target on, level again from LEVEL_HYSTERESIS below it. Without a valid room humidity: sleep mode.
+     */
+    private function LevelOrSleep(int $level, int $target, float $humidity): int
+    {
+        if ($humidity <= 0 || $humidity >= $target) {
+            return 2;
+        }
+        return $humidity <= $target - self::LEVEL_HYSTERESIS || $this->GetValue('Mode') === $level ? $level : 2;
     }
 
     private function ModeAction(int $mode, ?int $target): array

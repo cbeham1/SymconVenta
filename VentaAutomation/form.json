@@ -15,8 +15,110 @@
                     "edit": {
                         "type": "SelectInstance"
                     }
+                },
+                {
+                    "caption": "Target day",
+                    "name": "TargetDay",
+                    "width": "110px",
+                    "add": 0,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 70,
+                        "suffix": " %"
+                    }
+                },
+                {
+                    "caption": "Target night",
+                    "name": "TargetNight",
+                    "width": "110px",
+                    "add": 0,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 70,
+                        "suffix": " %"
+                    }
+                },
+                {
+                    "caption": "Off from",
+                    "name": "HumidityOff",
+                    "width": "100px",
+                    "add": 0,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 80,
+                        "suffix": " %"
+                    }
+                },
+                {
+                    "caption": "Lead time before night",
+                    "name": "LeadTime",
+                    "width": "150px",
+                    "add": 0,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 720,
+                        "suffix": " min"
+                    }
+                },
+                {
+                    "caption": "Night mode",
+                    "name": "NightMode",
+                    "width": "150px",
+                    "add": 2,
+                    "edit": {
+                        "type": "Select",
+                        "options": [
+                            {
+                                "caption": "Sleep mode",
+                                "value": 2
+                            },
+                            {
+                                "caption": "Automatic mode",
+                                "value": 1
+                            },
+                            {
+                                "caption": "Level 1",
+                                "value": 3
+                            },
+                            {
+                                "caption": "Level 2",
+                                "value": 4
+                            },
+                            {
+                                "caption": "Level 3",
+                                "value": 5
+                            }
+                        ]
+                    }
+                },
+                {
+                    "caption": "Target at most in frost",
+                    "name": "FrostTarget",
+                    "width": "160px",
+                    "add": 0,
+                    "edit": {
+                        "type": "NumberSpinner",
+                        "minimum": 0,
+                        "maximum": 70,
+                        "suffix": " %"
+                    }
                 }
             ]
+        },
+        {
+            "type": "Label",
+            "caption": "Own values per humidifier: 0 = general value of this automation. Set \"Off from\" (mould protection) higher than the target, otherwise the device switches off before reaching it. The lead time needs the switching times. With a fixed level the module switches to sleep mode at the target. Dehumidifiers ignore these columns."
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "FrostTemperature",
+            "caption": "Frost: outdoor 24 h mean below",
+            "suffix": "°C",
+            "digits": 1
         },
         {
             "type": "ExpansionPanel",

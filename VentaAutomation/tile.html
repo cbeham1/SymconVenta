@@ -41,7 +41,7 @@ button.on{background:var(--acc);color:#fff;font-weight:600}button.ask{color:var(
 .cc{background:var(--box);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:.4em .55em .3em;display:flex;flex-direction:column;min-width:0;min-height:9em}
 .ct{display:flex;align-items:baseline;gap:.4em;min-width:0}.ct b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct span{margin-left:auto;font-size:1.5em;font-weight:700;color:var(--c);white-space:nowrap;line-height:1}
-.cl{display:flex;gap:.8em;font-size:.72em;color:var(--sub);white-space:nowrap;overflow:hidden}.cl i{display:inline-block;width:1.1em;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:.3em}
+.cl{display:flex;flex-wrap:wrap;gap:0 .8em;font-size:.72em;color:var(--sub);white-space:nowrap;overflow:hidden}.cl i{display:inline-block;width:1.1em;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:.3em}
 .cl i.dd{border-top:1.5px dashed var(--sub)}
 .ch{flex:1;min-height:5em;position:relative}.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ch text{fill:var(--sub);font-size:10px}.ch .gl{stroke:var(--line)}.ch .cb{fill:color-mix(in srgb,var(--ok) 10%,transparent)}
@@ -124,7 +124,7 @@ function cards() {
     return '<div class="cc" style="--c:' + humColor(room) + '"><div class="ct"><b>' + esc(roomName(d.name)) + '</b><span>'
       + (room === null ? '–' : Math.round(room) + ' %') + '</span></div>'
       + '<div class="cl"><span><i></i>' + esc(T('Room')) + '</span>' + (d.dehum ? '' : '<span><i class="dd"></i>' + esc(T('Device'))
-      + (num(d.device) ? ' ' + Math.round(d.device) + ' %' : '') + '</span>') + '<span>' + esc(d.online ? (d.standby ? '⏻ ' + T('Standby') : (d.status || '')) : T('Offline')) + '</span></div>'
+      + (num(d.device) ? ' ' + Math.round(d.device) + ' %' : '') + '</span>') + (d.target > 0 ? '<span>' + esc(T('Target')) + ' ' + d.target + ' %</span>' : '') + '<span>' + esc(d.online ? (d.standby ? '⏻ ' + T('Standby') : (d.status || '')) : T('Offline')) + '</span></div>'
       + '<div class="ch" data-i="' + i + '"></div></div>';
   }).join('') + '</div>';
 }
@@ -151,7 +151,9 @@ function charts() {
       const h = new Date(t * 1000).getHours();
       if (h % 6 === 0) s += '<line class="gl" x1="' + x(t) + '" x2="' + x(t) + '" y1="' + TP + '" y2="' + (TP + ph) + '"/><text x="' + x(t) + '" y="' + (H - 2) + '" text-anchor="middle">' + String(h).padStart(2, '0') + '</text>';
     }
-    if (D.target > 0) s += '<line class="tl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(D.target) + '" y2="' + y(D.target) + '"/>';
+    // 1.29: own target per device
+    const tg = D.devices[parseInt(box.dataset.i, 10)].target;
+    if (tg > 0) s += '<line class="tl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(tg) + '" y2="' + y(tg) + '"/>';
     const path = (pts, cls, color) => {
       let d = '', prev = null;
       // gap > 20 min (offline, no data) -> new line segment
@@ -168,7 +170,7 @@ function render() {
   if (!D) return;
   const has = (D.devices || []).length > 0;
   $('in').innerHTML = season() + '<div class="col"><div class="hd" style="--c:var(--acc)"><i></i><span>' + esc(T('Room humidity – last 24 h')) + '</span>'
-    + (D.target > 0 ? '<em style="--c:var(--grey)">' + esc(T('Target')) + ' ' + D.target + ' %</em>' : '') + '</div>'
+    + '</div>'
     + (has ? cards() : '<div class="gr">' + esc(T('no devices – add them in the instance configuration')) + '</div>') + '</div>';
   charts();
 }

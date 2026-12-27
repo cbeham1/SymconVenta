@@ -101,7 +101,21 @@
             "Charts in the tile: all humidity variables used are logged.": "Diagramme in der Kachel: alle verwendeten Feuchte-Variablen werden geloggt.",
             "Charts in the tile only show logged variables. Not logged:": "Die Diagramme in der Kachel zeigen nur geloggte Variablen. Nicht geloggt:",
             "Switch on logging for the chart variables": "Logging für die Diagramm-Variablen einschalten",
-            "Switch on logging in the archive for the listed variables? The history starts from then on.": "Logging im Archiv für die aufgeführten Variablen einschalten? Der Verlauf beginnt ab dann."
+            "Switch on logging in the archive for the listed variables? The history starts from then on.": "Logging im Archiv für die aufgeführten Variablen einschalten? Der Verlauf beginnt ab dann.",
+            "Own values per humidifier: 0 = general value of this automation. Set \"Off from\" (mould protection) higher than the target, otherwise the device switches off before reaching it. The lead time needs the switching times. With a fixed level the module switches to sleep mode at the target. Dehumidifiers ignore these columns.": "Eigene Werte je Luftbefeuchter: 0 = allgemeiner Wert dieser Automatik. „Aus ab“ (Schimmelschutz) höher als das Ziel einstellen, sonst schaltet das Gerät vorher ab. Der Vorlauf braucht die Umschaltzeiten. Bei fester Stufe wechselt das Modul am Ziel in den Schlafmodus. Luftentfeuchter verwenden diese Spalten nicht.",
+            "Frost: outdoor 24 h mean below": "Frost: Außen-24-h-Mittel unter",
+            "Lead time before night": "Vorlauf vor der Nacht",
+            "Night mode": "Nachtmodus",
+            "Sleep mode": "Schlafmodus",
+            "Automatic mode": "Automatik",
+            "Level 1": "Stufe 1",
+            "Level 2": "Stufe 2",
+            "Level 3": "Stufe 3",
+            "Target at most in frost": "Ziel höchstens bei Frost",
+            "Lead time before the night: automatic mode %d %%": "Vorlauf vor der Nacht: Automatik %d %%",
+            "Night: automatic mode %d %%": "Nacht: Automatik %d %%",
+            "Night: level %d up to %d %%": "Nacht: Stufe %d bis %d %%",
+            "limited in frost": "bei Frost begrenzt"
         }
     }
 }

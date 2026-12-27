@@ -9,12 +9,16 @@ declare(strict_types=1);
  * "end") AND ventilation running (optional). Then: day -> automatic mode with target day, night -> sleep mode with target
  * night; nobody at home (optional) or outside the season -> off. Each device decides itself about mould protection,
  * manual priority and its own automation switch (VENTA_ApplyAutomation).
+ * 1.29: every humidifier can have its own values (target day/night, mould protection limit, lead time before the night,
+ * night mode, target limit in frost) - columns of the device list, 0 = general value of this instance.
  */
 class VentaAutomation extends IPSModule
 {
     private const ARCHIVE_GUID = '{43192F0B-135B-4CE7-A0A7-1475603F3060}';
     private const HUMIDIFIER_GUID = '{441260F2-692F-42DC-8E58-635EAD4615C1}';
     private const DEHUMIDIFIER_GUID = '{4EB72E04-B9DD-4228-A16E-B42059465F51}';
+    private const MODE_AUTOMATIC = 1;
+    private const MODE_SLEEP = 2;
     // Ident => [caption, profile, default, position]
     private const SETTINGS = [
         'TargetDay'        => ['Target humidity day', 'VENTAA.Target', 45, 10],
@@ -43,6 +47,8 @@ class VentaAutomation extends IPSModule
         $this->RegisterPropertyInteger('UpdateInterval', 120);
         $this->RegisterPropertyInteger('TileTheme', 0);
         $this->RegisterPropertyBoolean('DehumidifyInHeatingSeason', false);
+        // 1.29: below this outdoor 24 h mean the frost target of a device applies
+        $this->RegisterPropertyFloat('FrostTemperature', 0.0);
 
         $this->RegisterAttributeBoolean('Season', false);
 
@@ -187,8 +193,12 @@ class VentaAutomation extends IPSModule
                 // only report the season (offline notifications), do not switch
                 $off = json_encode(['season' => $c['season'], 'mode' => -1]);
                 $dehum ? VENTAD_ApplyAutomation($id, $off) : VENTA_ApplyAutomation($id, $off);
+            } elseif ($dehum) {
+                VENTAD_ApplyAutomation($id, $dehumState);
             } else {
-                $dehum ? VENTAD_ApplyAutomation($id, $dehumState) : VENTA_ApplyAutomation($id, $state);
+                // 1.29: own values of the device; outside the season or with nobody at home it stays off like all others
+                $plan = $this->DevicePlan($id, $c);
+                VENTA_ApplyAutomation($id, $mode === 0 ? $state : json_encode(['season' => $c['season']] + $plan));
             }
         }
         $this->UpdateTile($c);
@@ -211,13 +221,59 @@ class VentaAutomation extends IPSModule
             AC_SetLoggingStatus($archives[0], $vid, true);
         }
         if ($missing !== []) {
-            AC_ApplyChanges($archives[0]);
+            // 1.29: there is no AC_ApplyChanges(), the archive instance itself has to be applied
+            IPS_ApplyChanges($archives[0]);
         }
         $this->SetBuffer('History2', '');
         $this->UpdateFormField('HistoryHint', 'caption', $this->HistoryHint());
         $this->UpdateFormField('HistoryLoggingButton', 'visible', false);
         echo sprintf($this->Translate('Logging switched on for %d variable(s).'), count($missing));
         return count($missing);
+    }
+
+    /** 1.29: row of a device in the device list (own values). */
+    private function DeviceRow(int $id): array
+    {
+        foreach (json_decode($this->ReadPropertyString('Devices'), true) ?: [] as $row) {
+            if ((int) ($row['InstanceID'] ?? 0) === $id) {
+                return $row;
+            }
+        }
+        return [];
+    }
+
+    /**
+     * 1.29: mode, target, mould protection limit and reason for one humidifier. Own values of the device list have
+     * priority, 0 or missing = general value. In the lead time before the night the device already runs with the night
+     * target in automatic mode (only with switching times). In frost the target is limited to the frost target.
+     */
+    private function DevicePlan(int $id, array $c): array
+    {
+        $row = $this->DeviceRow($id);
+        $own = fn (string $key, int $general, int $min, int $max): int => (int) ($row[$key] ?? 0) > 0 ? max($min, min($max, (int) $row[$key])) : $general;
+        $lead = $c['byTime'] && $c['day'] && $c['toNight'] <= (int) ($row['LeadTime'] ?? 0);
+        $target = $c['day'] && !$lead
+            ? $own('TargetDay', (int) $this->GetValueOr('TargetDay', 45), 30, 70)
+            : $own('TargetNight', (int) $this->GetValueOr('TargetNight', 50), 30, 70);
+        $frost = $own('FrostTarget', 0, 30, 70);
+        $limited = $frost > 0 && $frost < $target && $c['outdoor'] !== null && $c['outdoor'] < $this->ReadPropertyFloat('FrostTemperature');
+        if ($limited) {
+            $target = $frost;
+        }
+        if ($c['day']) {
+            $mode = self::MODE_AUTOMATIC;
+            $reason = sprintf($this->Translate($lead ? 'Lead time before the night: automatic mode %d %%' : 'Day: automatic mode %d %%'), $target);
+        } else {
+            $mode = (int) ($row['NightMode'] ?? self::MODE_SLEEP);
+            $mode = $mode >= self::MODE_AUTOMATIC && $mode <= 5 ? $mode : self::MODE_SLEEP;
+            if ($mode > self::MODE_SLEEP) {
+                $reason = sprintf($this->Translate('Night: level %d up to %d %%'), $mode - 2, $target);
+            } else {
+                $reason = sprintf($this->Translate($mode === self::MODE_SLEEP ? 'Night: sleep mode %d %%' : 'Night: automatic mode %d %%'), $target);
+            }
+        }
+        return ['mode' => $mode, 'target' => $target, 'humidityOff' => $own('HumidityOff', (int) $this->GetValueOr('HumidityOff', 60), 40, 80),
+            'reason'   => $reason . ($limited ? ' (' . $this->Translate('limited in frost') . ')' : '')];
     }
 
     private function DeviceIDs(): array
@@ -238,7 +294,7 @@ class VentaAutomation extends IPSModule
     }
 
     /** Short state of all devices for the main tile. */
-    private function DeviceStates(): array
+    private function DeviceStates(array $c): array
     {
         $list = [];
         foreach ($this->DeviceIDs() as $id) {
@@ -261,6 +317,7 @@ class VentaAutomation extends IPSModule
             $device = @IPS_GetObjectIDByIdent('DeviceHumidity', $id);
             $s['device'] = !$dehum && $device !== false && !empty($s['online']) ? GetValue($device) : null;
             $s['name'] = IPS_GetName($id);
+            $s['target'] = $dehum ? 0 : $this->DevicePlan($id, $c)['target'];
             if ($dehum) {
                 $s['kindText'] = $this->Translate('Dehumidifier');
                 $s['mode'] = !empty($s['on']) ? 1 : 0;
@@ -388,8 +445,8 @@ class VentaAutomation extends IPSModule
         $byTime = $this->ReadPropertyBoolean('DayNightByTime') || $dayId <= 0 || !IPS_VariableExists($dayId);
         $dayStart = $this->Minutes('DayStart', 7 * 60);
         $nightStart = $this->Minutes('NightStart', 21 * 60);
+        $now = (int) date('G') * 60 + (int) date('i');
         if ($byTime) {
-            $now = (int) date('G') * 60 + (int) date('i');
             // night may also start after midnight (start > end of the day period)
             $day = $dayStart <= $nightStart ? $now >= $dayStart && $now < $nightStart : $now >= $dayStart || $now < $nightStart;
         } else {
@@ -401,6 +458,8 @@ class VentaAutomation extends IPSModule
             'season'      => $winter && $tempOk && $ventilation,
             'target'      => (int) $this->GetValueOr($day ? 'TargetDay' : 'TargetNight', $day ? 45 : 50),
             'start'       => $start, 'end' => $end, 'byTime' => $byTime,
+            // minutes until the night starts (also over midnight)
+            'toNight'     => ($nightStart - $now + 1440) % 1440,
             'dayStart'    => sprintf('%02d:%02d', intdiv($dayStart, 60), $dayStart % 60),
             'nightStart'  => sprintf('%02d:%02d', intdiv($nightStart, 60), $nightStart % 60)
         ];
@@ -489,7 +548,7 @@ class VentaAutomation extends IPSModule
             'day'              => $c['day'], 'target' => $c['target'], 'targetDay' => (int) $this->GetValueOr('TargetDay', 45),
             'targetNight'      => (int) $this->GetValueOr('TargetNight', 50), 'humidityOff' => (int) $this->GetValueOr('HumidityOff', 60),
             'reason'           => (string) $this->GetValueOr('Reason', ''), 'theme' => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
-            'devices'          => $this->DeviceStates(), 'dehumTarget' => (int) $this->GetValueOr('DehumidifyTarget', 60),
+            'devices'          => $this->DeviceStates($c), 'dehumTarget' => (int) $this->GetValueOr('DehumidifyTarget', 60),
             'history'          => $this->History(), 'now' => time(),
             'byTime'           => $c['byTime'],
             'dayStart'         => $c['dayStart'], 'nightStart' => $c['nightStart']

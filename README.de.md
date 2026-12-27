@@ -69,6 +69,7 @@ eigene Tests. v0-Geräte übernehmen nur ein Feld je Befehl (erledigt das Modul)
 
 ## Versionen
 
+* 1.29 – Saisonautomatik: eigene Werte je Luftbefeuchter (Ziel Tag/Nacht, Schimmelschutz-Grenze, Vorlauf vor der Nacht, Nachtmodus Schlaf/Automatik/Stufe 1–3, Zielbegrenzung bei Frost); Fehler behoben: der Knopf zum Einschalten des Loggings endete mit einer Fehlermeldung
 * 1.28 – LPH60 (Protokoll v0): nicht übernommene Einstellungen (z. B. Schlafmodus) werden bis zu dreimal nachgesendet
 * 1.27 – Gerätekachel: Zielfeuchte 60 % wählbar
 * 1.26 – kein veralteter Hinweis „Befehl ausstehend“ mehr
